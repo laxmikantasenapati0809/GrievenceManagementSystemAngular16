@@ -1,7 +1,7 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { HttpClientModule } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { AppRoutingModule } from './app-routing.module';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
@@ -25,33 +25,28 @@ import {MatSnackBarModule} from '@angular/material/snack-bar';
 import { ManagementcrudComponent } from './dashboard/managementcrud/managementcrud.component';
 import { ManageroperationsComponent } from './dashboard/managementcrud/manageroperations/manageroperations.component';
 
-@NgModule({
-  declarations: [
-    AppComponent,
-    LoginComponent,
-    RegisterComponent,
-    UserDashboardComponent,
-    AdminDashboardComponent,
-    HeaderComponent,
-    FooterComponent,
-    AdminLoginComponent,
-    ManagementDashboardComponent,
-    ManagementcrudComponent,
-    ManageroperationsComponent,],
-  imports: [
-    BrowserModule,
-    AppRoutingModule,
-    BrowserAnimationsModule,
-    FormsModule,
-    ReactiveFormsModule,
-    HttpClientModule,
-    MatSnackBarModule,
-    MatInputModule,  // Angular Material Input
-    MatButtonModule, // Angular Material Button
-    MatToolbarModule, // Angular Material Toolbar
-    MatTableModule // Angular Material Table
-  ],
-  providers: [],
-  bootstrap: [AppComponent]
-})
+@NgModule({ declarations: [
+        AppComponent,
+        LoginComponent,
+        RegisterComponent,
+        UserDashboardComponent,
+        AdminDashboardComponent,
+        HeaderComponent,
+        FooterComponent,
+        AdminLoginComponent,
+        ManagementDashboardComponent,
+        ManagementcrudComponent,
+        ManageroperationsComponent,
+    ],
+    bootstrap: [AppComponent], imports: [BrowserModule,
+        AppRoutingModule,
+        BrowserAnimationsModule,
+        FormsModule,
+        ReactiveFormsModule,
+        MatSnackBarModule,
+        MatInputModule, // Angular Material Input
+        MatButtonModule, // Angular Material Button
+        MatToolbarModule, // Angular Material Toolbar
+        MatTableModule // Angular Material Table
+    ], providers: [provideHttpClient(withInterceptorsFromDi())] })
 export class AppModule { }
