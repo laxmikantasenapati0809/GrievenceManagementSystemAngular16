@@ -43,6 +43,11 @@ jobs:
           for v in 20 21 22; do
             npx ng update @angular/core@$v @angular/cli@$v --create-commits
             npx ng update @angular/material@$v --create-commits
+            if [ "$v" = "22" ]; then
+              node -e 'const fs=require("fs"),ts=require("typescript"),p="tsconfig.json";const r=ts.readConfigFile(p,ts.sys.readFile);if(r.error)throw Error("Cannot read tsconfig");const c=r.config.compilerOptions;c.ignoreDeprecations="6.0";delete c.downlevelIteration;fs.writeFileSync(p,JSON.stringify(r.config,null,2)+"\n");'
+              git add tsconfig.json
+              git diff --cached --quiet || git commit -m "Fix TypeScript 6 compiler compatibility"
+            fi
             npm run build -- --configuration development
           done
           npm run build
