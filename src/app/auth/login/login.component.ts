@@ -39,6 +39,7 @@ export class LoginComponent {
 
   // Login submission method
   onLogin() {
+    this.errorMessage = '';
     if (this.loginForm.invalid) {
       this.errorMessage = 'Please fill in all required fields correctly.';
       return;
@@ -49,7 +50,6 @@ export class LoginComponent {
     this.authService.login(username, password).subscribe(
       response => {
         if (response && response.username && response.id) {
-          this.authService.setUser(response.username, response.id);
           this.snackBar.open('Logged in successfully!', 'Close', {
             duration: 2000,
             verticalPosition: 'top',

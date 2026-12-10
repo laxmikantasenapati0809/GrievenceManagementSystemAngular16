@@ -1,0 +1,54 @@
+package com.gms;
+import java.util.*;
+import jakarta.servlet.http.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.web.csrf.CsrfToken;
+@RestController
+@RequestMapping("/api")
+class Api implements CommandLineRunner {
+ final JdbcTemplate db; final PasswordEncoder encoder;
+ @Value("${GMS_ADMIN_PASSWORD:}") String adminPassword;
+ Api(JdbcTemplate db,PasswordEncoder encoder){this.db=db;this.encoder=encoder;}
+ record Account(long id,String username,String password,String role,String roleType){}
+ record Login(String username,String password,String roleType){}
+ record Registration(String username,String password,String fullName,String email){}
+ record Complaint(long id,String description,String managementType,String departmentType,String phoneNumber,String status,long userId){}
+ record FeedbackInput(String message,int rating){}
+ static ResponseStatusException bad(){return new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid input");}
+ static ResponseStatusException forbidden(){return new ResponseStatusException(HttpStatus.FORBIDDEN);}
+ static String required(String s,int max){if(s==null||s.isBlank()||s.length()>max)throw bad();return s.trim();}
+ static String password(String s){if(s==null||s.length()<8||s.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72)throw bad();return s;}
+ public void run(String... args){if(!adminPassword.isBlank()&&find("admin")==null)db.update("INSERT INTO accounts(username,password,role) VALUES(?,?,?)","admin",encoder.encode(password(adminPassword)),"ADMIN");}
+ Account find(String name){return db.query("SELECT * FROM accounts WHERE username=?",(r,i)->new Account(r.getLong("id"),r.getString("username"),r.getString("password"),r.getString("role"),r.getString("role_type")),name).stream().findFirst().orElse(null);}
+ Account current(HttpServletRequest req){var s=req.getSession(false);if(s==null||!(s.getAttribute("username") instanceof String u))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);var a=find(u);if(a==null)throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);return a;}
+ Account role(HttpServletRequest req,String role){var a=current(req);if(!a.role.equals(role))throw forbidden();return a;}
+ Map<String,Object> profile(Account a){return Map.of("id",a.id,"username",a.username,"role",a.role,"roleType",Objects.toString(a.roleType,""));}
+ @GetMapping("/auth/csrf") Map<String,String> csrf(CsrfToken token){return Map.of("token",token.getToken());}
+ Map<String,Object> login(Login input,String role,HttpServletRequest req){var a=find(input.username);if(a==null||input.password==null||!encoder.matches(input.password,a.password)||!a.role.equals(role)||("MANAGER".equals(role)&&!Objects.equals(a.roleType,input.roleType)))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);var old=req.getSession(false);if(old!=null)old.invalidate();req.getSession(true).setAttribute("username",a.username);return profile(a);}
+ @PostMapping("/auth/login") Map<String,Object> userLogin(@RequestBody Login l,HttpServletRequest r){return login(l,"USER",r);}
+ @PostMapping("/auth/admin/login") Map<String,Object> adminLogin(@RequestBody Login l,HttpServletRequest r){return login(l,"ADMIN",r);}
+ @PostMapping("/management/login") Map<String,Object> managerLogin(@RequestBody Login l,HttpServletRequest r){var p=login(l,"MANAGER",r);return Map.of("success",true,"message","Logged in","data",p);}
+ @GetMapping("/auth/me") Map<String,Object> me(HttpServletRequest r){return profile(current(r));}
+ @PostMapping("/auth/logout") void logout(HttpServletRequest r){var s=r.getSession(false);if(s!=null)s.invalidate();}
+ @PostMapping("/auth/register") Map<String,Boolean> register(@RequestBody Registration x){try{db.update("INSERT INTO accounts(username,password,full_name,email,role) VALUES(?,?,?,?,?)",required(x.username,100),encoder.encode(password(x.password)),required(x.fullName,200),required(x.email,254),"USER");}catch(org.springframework.dao.DuplicateKeyException e){throw new ResponseStatusException(HttpStatus.CONFLICT);}return Map.of("success",true);}
+ @PostMapping("/management/add") Map<String,Boolean> add(@RequestBody Login x,HttpServletRequest r){role(r,"ADMIN");try{db.update("INSERT INTO accounts(username,password,role,role_type) VALUES(?,?,?,?)",required(x.username,100),encoder.encode(password(x.password)),"MANAGER",required(x.roleType,100));}catch(org.springframework.dao.DuplicateKeyException e){throw new ResponseStatusException(HttpStatus.CONFLICT);}return Map.of("success",true);}
+ List<Complaint> complaints(String sql,Object... args){return db.query(sql,(r,i)->new Complaint(r.getLong("id"),r.getString("description"),r.getString("management_type"),r.getString("department_type"),r.getString("phone_number"),r.getString("status"),r.getLong("user_id")),args);}
+ Complaint one(long id){return complaints("SELECT * FROM complaints WHERE id=?",id).stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));}
+ @GetMapping("/complaints/user/{id}") List<Complaint> userComplaints(@PathVariable long id,HttpServletRequest r){var a=role(r,"USER");if(a.id!=id)throw forbidden();return complaints("SELECT * FROM complaints WHERE user_id=? ORDER BY id DESC",id);}
+ @PostMapping("/complaints") Complaint create(@RequestBody Complaint c,@RequestParam long userId,HttpServletRequest r){var a=role(r,"USER");if(a.id!=userId)throw forbidden();var key=new org.springframework.jdbc.support.GeneratedKeyHolder();db.update(con->{var p=con.prepareStatement("INSERT INTO complaints(description,management_type,department_type,phone_number,status,user_id) VALUES(?,?,?,?,?,?)",new String[]{"ID"});p.setString(1,required(c.description,4000));p.setString(2,required(c.managementType,100));p.setString(3,required(c.departmentType,100));p.setString(4,required(c.phoneNumber,30));p.setString(5,"Pending");p.setLong(6,a.id);return p;},key);return one(Objects.requireNonNull(key.getKey()).longValue());}
+ @PutMapping("/complaints/{id}") Complaint update(@PathVariable long id,@RequestParam long userId,@RequestBody Complaint c,HttpServletRequest r){var a=role(r,"USER");if(a.id!=userId)throw forbidden();int n=db.update("UPDATE complaints SET description=?,management_type=?,department_type=?,phone_number=? WHERE id=? AND user_id=? AND status='Pending'",required(c.description,4000),required(c.managementType,100),required(c.departmentType,100),required(c.phoneNumber,30),id,a.id);if(n==0)throw forbidden();return one(id);}
+ @DeleteMapping("/complaints/{id}") void delete(@PathVariable long id,@RequestParam long userId,HttpServletRequest r){var a=role(r,"USER");if(a.id!=userId||db.update("DELETE FROM complaints WHERE id=? AND user_id=? AND status='Pending'",id,a.id)==0)throw forbidden();}
+ @GetMapping("/complaints/all") List<Complaint> all(HttpServletRequest r){role(r,"ADMIN");return complaints("SELECT * FROM complaints ORDER BY id DESC");}
+ @GetMapping("/complaints/count") Long count(HttpServletRequest r){role(r,"ADMIN");return db.queryForObject("SELECT COUNT(*) FROM complaints",Long.class);}
+ @GetMapping("/complaints/count/{status}") Long countStatus(@PathVariable String status,HttpServletRequest r){role(r,"ADMIN");return db.queryForObject("SELECT COUNT(*) FROM complaints WHERE LOWER(status)=?",Long.class,status.toLowerCase(Locale.ROOT));}
+ @GetMapping("/management/complaints") List<Complaint> manager(@RequestParam(required=false) String roleType,HttpServletRequest r){var a=role(r,"MANAGER");return complaints("SELECT * FROM complaints WHERE management_type=? ORDER BY id DESC",a.roleType);}
+ @PutMapping("/complaints/{id}/status") Complaint resolve(@PathVariable long id,@RequestParam String status,HttpServletRequest r){var a=role(r,"MANAGER");if(!"Resolved".equals(status))throw bad();if(db.update("UPDATE complaints SET status=? WHERE id=? AND management_type=? AND status='Pending'",status,id,a.roleType)==0)throw forbidden();return one(id);}
+ @GetMapping("/feedback") List<Map<String,Object>> feedback(HttpServletRequest r){role(r,"ADMIN");return db.query("SELECT * FROM feedback",(rs,i)->Map.of("id",rs.getLong("id"),"userId",rs.getLong("user_id"),"message",rs.getString("message"),"rating",rs.getInt("rating"),"createdAt",rs.getTimestamp("created_at").toInstant().toString()));}
+ @PostMapping("/feedback") Map<String,Boolean> feedbackAdd(@RequestBody FeedbackInput x,HttpServletRequest r){var a=role(r,"USER");if(x.rating<1||x.rating>5)throw bad();db.update("INSERT INTO feedback(user_id,message,rating) VALUES(?,?,?)",a.id,required(x.message,4000),x.rating);return Map.of("success",true);}
+}

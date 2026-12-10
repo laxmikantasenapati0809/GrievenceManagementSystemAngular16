@@ -7,7 +7,7 @@ import { User } from '../models/user.model';  // Import User model
   providedIn: 'root'
 })
 export class UserService {
-  private apiUrl = 'http://localhost:9090/api/users';
+  private apiUrl = '/api/users';
 
   constructor(private http: HttpClient) {}
 
