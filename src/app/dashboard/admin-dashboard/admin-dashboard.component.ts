@@ -84,7 +84,6 @@ export class AdminDashboardComponent implements OnInit {
     this.complaintService.getAllComplaints().subscribe({
       next: (data) => {
         this.complaints = data;
-        this.showGrievances = true;
       },
       error: (error) => {
         console.error('Error fetching complaints:', error);
@@ -125,7 +124,6 @@ export class AdminDashboardComponent implements OnInit {
     }
 
     const roleData = new ManagementRole(this.roleUsername, this.rolePassword, this.selectedRole);
-    console.log('roleData to be sent:', roleData); // Check the data
 
     this.managementRoleService.addManagementRole(roleData).subscribe({
       next: (response) => {
