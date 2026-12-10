@@ -14,98 +14,109 @@
 
   <div class="main-content">
     <!-- Dashboard -->
-    <div *ngIf="showDashboard">
-      <div class="cards">
-        <div class="card">
-          <h3>Total Grievances</h3>
-          <p>{{ totalGrievances }}</p>
-        </div>
-        <div class="card">
-          <h3>Pending Grievances</h3>
-          <p>{{ pendingGrievances }}</p>
-        </div>
-        <div class="card">
-          <h3>Resolved Grievances</h3>
-          <p>{{ resolvedGrievances }}</p>
+    @if (showDashboard) {
+      <div>
+        <div class="cards">
+          <div class="card">
+            <h3>Total Grievances</h3>
+            <p>{{ totalGrievances }}</p>
+          </div>
+          <div class="card">
+            <h3>Pending Grievances</h3>
+            <p>{{ pendingGrievances }}</p>
+          </div>
+          <div class="card">
+            <h3>Resolved Grievances</h3>
+            <p>{{ resolvedGrievances }}</p>
+          </div>
         </div>
       </div>
-    </div>
+    }
 
     <!-- Grievances Table -->
-    <div *ngIf="showGrievances">
-      <h2>All Complaints</h2>
-      <table class="styled-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Description</th>
-            <th>Management Type</th>
-            <th>Status</th>
-            <th>Department Type</th>
-            <th>Phone Number</th>
-            <th>User ID</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let complaint of complaints">
-            <td>{{ complaint.id }}</td>
-            <td>{{ complaint.description }}</td>
-            <td>{{ complaint.managementType }}</td>
-            <td>{{ complaint.status }}</td>
-            <td>{{ complaint.departmentType }}</td>
-            <td>{{ complaint.phoneNumber }}</td>
-            <td>{{ complaint.userId }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    @if (showGrievances) {
+      <div>
+        <h2>All Complaints</h2>
+        <table class="styled-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Description</th>
+              <th>Management Type</th>
+              <th>Status</th>
+              <th>Department Type</th>
+              <th>Phone Number</th>
+              <th>User ID</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (complaint of complaints; track complaint) {
+              <tr>
+                <td>{{ complaint.id }}</td>
+                <td>{{ complaint.description }}</td>
+                <td>{{ complaint.managementType }}</td>
+                <td>{{ complaint.status }}</td>
+                <td>{{ complaint.departmentType }}</td>
+                <td>{{ complaint.phoneNumber }}</td>
+                <td>{{ complaint.userId }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
 
     <!-- Management Role Form -->
-    <div *ngIf="showManagementForm" class="container mt-4">
-      <h2 class="text-center">Add Management Role</h2>
-      <form (ngSubmit)="submitManagementRole()" class="styled-form mx-auto p-3 rounded shadow-sm bg-light" style="max-width: 400px;">
-        <div class="form-group mb-3">
-          <label for="roleUsername" class="form-label">Username</label>
-          <input type="text" id="roleUsername" [(ngModel)]="roleUsername" name="roleUsername" class="form-control" placeholder="Enter username" required />
-        </div>
-
-        <div class="form-group mb-3">
-          <label for="rolePassword" class="form-label">Password</label>
-          <input type="password" id="rolePassword" [(ngModel)]="rolePassword" name="rolePassword" class="form-control" placeholder="Enter password" required />
-        </div>
-
-        <div class="form-group mb-4">
-          <label for="roleName" class="form-label">Role Name</label>
-          <select id="roleName" [(ngModel)]="selectedRole" name="roleName" class="form-select" required>
-            <option value="" disabled>Select Role</option>
-            <option *ngFor="let role of managementRoles" [value]="role.name">{{ role.name }}</option>
-          </select>
-        </div>
-
-        <button type="submit" class="btn btn-primary w-100 primary-button">Submit</button>
-      </form>
-    </div>
+    @if (showManagementForm) {
+      <div class="container mt-4">
+        <h2 class="text-center">Add Management Role</h2>
+        <form (ngSubmit)="submitManagementRole()" class="styled-form mx-auto p-3 rounded shadow-sm bg-light" style="max-width: 400px;">
+          <div class="form-group mb-3">
+            <label for="roleUsername" class="form-label">Username</label>
+            <input type="text" id="roleUsername" [(ngModel)]="roleUsername" name="roleUsername" class="form-control" placeholder="Enter username" required />
+          </div>
+          <div class="form-group mb-3">
+            <label for="rolePassword" class="form-label">Password</label>
+            <input type="password" id="rolePassword" [(ngModel)]="rolePassword" name="rolePassword" class="form-control" placeholder="Enter password" required />
+          </div>
+          <div class="form-group mb-4">
+            <label for="roleName" class="form-label">Role Name</label>
+            <select id="roleName" [(ngModel)]="selectedRole" name="roleName" class="form-select" required>
+              <option value="" disabled>Select Role</option>
+              @for (role of managementRoles; track role) {
+                <option [value]="role.name">{{ role.name }}</option>
+              }
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary w-100 primary-button">Submit</button>
+        </form>
+      </div>
+    }
 
 
     <!-- Feedback List -->
-    <div *ngIf="showFeedback">
-      <h2>User Feedback</h2>
-      <table class="styled-table">
-        <thead>
-          <tr>
-            <th>Feedback ID</th>
-            <th>User ID</th>
-            <th>Feedback</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let feedback of feedbackList">
-            <td>{{ feedback.id }}</td>
-            <td>{{ feedback.userId }}</td>
-            <td>{{ feedback.message }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    @if (showFeedback) {
+      <div>
+        <h2>User Feedback</h2>
+        <table class="styled-table">
+          <thead>
+            <tr>
+              <th>Feedback ID</th>
+              <th>User ID</th>
+              <th>Feedback</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (feedback of feedbackList; track feedback) {
+              <tr>
+                <td>{{ feedback.id }}</td>
+                <td>{{ feedback.userId }}</td>
+                <td>{{ feedback.message }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
   </div>
 </div>

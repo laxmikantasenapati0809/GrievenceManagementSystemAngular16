@@ -34,7 +34,9 @@
         </div>
 
         <!-- Error Message -->
-        <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
+        @if (errorMessage) {
+          <div class="error-message">{{ errorMessage }}</div>
+        }
 
         <!-- Login Button -->
         <button type="submit" class="btn btn-primary" [disabled]="loginForm.invalid">Login</button>

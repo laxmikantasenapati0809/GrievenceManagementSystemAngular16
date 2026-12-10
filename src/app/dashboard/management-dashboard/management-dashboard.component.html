@@ -1,8 +1,10 @@
 <div class="page-container">
   <h1 class="management-heading">Management Roles</h1>
   <div class="management-dashboard">
-    <div *ngFor="let role of managementRoles; let i = index" class="management-card" [ngStyle]="getCardStyle(i)">
-      <span class="management-name">{{ role.name }}</span>
-    </div>
+    @for (role of managementRoles; track role; let i = $index) {
+      <div class="management-card" [ngStyle]="getCardStyle(i)">
+        <span class="management-name">{{ role.name }}</span>
+      </div>
+    }
   </div>
 </div>
