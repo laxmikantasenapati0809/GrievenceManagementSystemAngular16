@@ -9,8 +9,8 @@ import { Complaint } from '../models/complaint.model';
   providedIn: 'root'
 })
 export class ComplaintService {
-  private apiUrl = 'http://localhost:9090/api/complaints';
-  private rolesUrl = 'http://localhost:9090/api/roles'; // URL for roles (define it)
+  private apiUrl = '/api/complaints';
+  private rolesUrl = '/api/roles'; // URL for roles (define it)
 
   constructor(private http: HttpClient) {}
 
