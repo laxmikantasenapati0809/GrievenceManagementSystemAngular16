@@ -1,4 +1,5 @@
 <div class="complaints-container">
+  <button (click)="logout()">Logout</button><p *ngIf="error">{{error}}</p>
   <h2>Complaints for {{ roleType }}</h2>
 
   <!-- Display message if no complaints are available -->
