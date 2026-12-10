@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ComplaintService } from 'src/app/services/complaint.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Complaint } from 'src/app/models/complaint.model';
@@ -9,6 +9,7 @@ import { Router } from '@angular/router';
     selector: 'app-user-dashboard',
     templateUrl: './user-dashboard.component.html',
     styleUrls: ['./user-dashboard.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UserDashboardComponent implements OnInit {

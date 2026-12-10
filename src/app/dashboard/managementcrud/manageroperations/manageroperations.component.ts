@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { switchMap } from 'rxjs';
 import { Router } from '@angular/router';
@@ -6,6 +6,7 @@ import { SessionService } from '../../../services/session.service';
 import { Complaint } from '../../../models/complaint.model';
 @Component({
     selector: 'app-manageroperations', templateUrl: './manageroperations.component.html', styleUrls: ['./manageroperations.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ManageroperationsComponent implements OnInit {
