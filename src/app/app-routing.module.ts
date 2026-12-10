@@ -12,18 +12,18 @@ import { ManagementcrudComponent } from './dashboard/managementcrud/managementcr
 import { ManageroperationsComponent } from './dashboard/managementcrud/manageroperations/manageroperations.component';
 
 
-import { AuthGuard } from './services/auth.guard';
+import { RoleGuard } from './services/role.guard';
 
 const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
-  { path: 'user-dashboard', component: UserDashboardComponent, canActivate: [AuthGuard] },
+  { path: 'user-dashboard', component: UserDashboardComponent, canActivate: [RoleGuard], data: { role: 'USER' } },
   { path: 'admin-login', component: AdminLoginComponent },
-  { path: 'admin-dashboard', component: AdminDashboardComponent, },
-  { path: 'management-dashboard', component: ManagementDashboardComponent },
+  { path: 'admin-dashboard', component: AdminDashboardComponent, canActivate: [RoleGuard], data: { role: 'ADMIN' } },
+  { path: 'management-dashboard', component: ManagementDashboardComponent, canActivate: [RoleGuard], data: { role: 'MANAGER' } },
   { path: 'managementcrud', component: ManagementcrudComponent },
-  { path: 'manageroperations', component: ManageroperationsComponent },
+  { path: 'manageroperations', component: ManageroperationsComponent, canActivate: [RoleGuard], data: { role: 'MANAGER' } },
   { path: '**', redirectTo: '/login' }
 ];
 

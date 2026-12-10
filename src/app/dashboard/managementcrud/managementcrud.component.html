@@ -12,12 +12,16 @@
     <div class="form-group">
       <label for="managementType">Manager Role</label>
       <select id="managementType" formControlName="roleType" class="form-control">
-        <option *ngFor="let role of managementRoles" [value]="role.name">{{ role.name }}</option>
+        @for (role of managementRoles; track role) {
+          <option [value]="role.name">{{ role.name }}</option>
+        }
       </select>
     </div>
     <button type="submit" class="btn-login" [disabled]="managementLoginForm.invalid">Login</button>
   </form>
-  <div *ngIf="errorMessage" class="error-message">
-    {{ errorMessage }}
-  </div>
+  @if (errorMessage) {
+    <div class="error-message">
+      {{ errorMessage }}
+    </div>
+  }
 </div>

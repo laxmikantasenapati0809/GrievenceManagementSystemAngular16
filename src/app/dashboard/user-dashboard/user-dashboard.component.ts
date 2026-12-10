@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ComplaintService } from 'src/app/services/complaint.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Complaint } from 'src/app/models/complaint.model';
@@ -6,9 +6,11 @@ import { AuthService } from 'src/app/services/auth.service';
 import { Router } from '@angular/router';
 
 @Component({
-  selector: 'app-user-dashboard',
-  templateUrl: './user-dashboard.component.html',
-  styleUrls: ['./user-dashboard.component.css']
+    selector: 'app-user-dashboard',
+    templateUrl: './user-dashboard.component.html',
+    styleUrls: ['./user-dashboard.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class UserDashboardComponent implements OnInit {
 
@@ -65,7 +67,7 @@ export class UserDashboardComponent implements OnInit {
   // Submit a new complaint
   submitComplaint(): void {
     const userId = this.authService.getLoggedInUserId();
-    if (!userId || !this.newComplaint.description || !this.newComplaint.managementType || !this.newComplaint.departmentType) {
+    if (!userId || !this.newComplaint.description || !this.newComplaint.managementType || !this.newComplaint.departmentType || !this.newComplaint.phoneNumber?.trim()) {
       this.showSnackBar('Please fill in all fields.', 'error-snackbar');
       return;
     }
@@ -147,6 +149,5 @@ export class UserDashboardComponent implements OnInit {
   // Logout function
   logout(): void {
     this.authService.logout();
-    this.router.navigate(['/login']);
   }
 }

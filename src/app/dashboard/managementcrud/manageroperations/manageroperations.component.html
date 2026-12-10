@@ -1,11 +1,17 @@
 <div class="complaints-container">
-  <h2>Complaints for {{ roleType }}</h2>
+  <button (click)="logout()">Logout</button>@if (error) {
+  <p>{{error}}</p>
+}
+<h2>Complaints for {{ roleType }}</h2>
 
-  <!-- Display message if no complaints are available -->
-  <p *ngIf="complaints.length === 0">No complaints available for this role.</p>
+<!-- Display message if no complaints are available -->
+@if (complaints.length === 0) {
+  <p>No complaints available for this role.</p>
+}
 
-  <!-- Complaints Table -->
-  <table *ngIf="complaints.length > 0" class="complaints-table">
+<!-- Complaints Table -->
+@if (complaints.length > 0) {
+  <table class="complaints-table">
     <thead>
       <tr>
         <th>ID</th>
@@ -19,23 +25,27 @@
       </tr>
     </thead>
     <tbody>
-      <tr *ngFor="let complaint of complaints">
-        <td>{{ complaint.id }}</td>
-        <td>{{ complaint.description }}</td>
-        <td>{{ complaint.status }}</td>
-        <td>{{ complaint.managementType }}</td>
-        <td>{{ complaint.departmentType }}</td>
-        <td>{{ complaint.phoneNumber }}</td>
-        <td>{{ complaint.userId }}</td>
-        <!-- Button to update the status -->
-        <td>
-          <button
-            *ngIf="complaint.status !== 'Resolved'"
-            (click)="onMarkResolved(complaint.id)">
-            Mark as Resolved
-          </button>
-        </td>
-      </tr>
+      @for (complaint of complaints; track complaint) {
+        <tr>
+          <td>{{ complaint.id }}</td>
+          <td>{{ complaint.description }}</td>
+          <td>{{ complaint.status }}</td>
+          <td>{{ complaint.managementType }}</td>
+          <td>{{ complaint.departmentType }}</td>
+          <td>{{ complaint.phoneNumber }}</td>
+          <td>{{ complaint.userId }}</td>
+          <!-- Button to update the status -->
+          <td>
+            @if (complaint.status !== 'Resolved') {
+              <button
+                (click)="onMarkResolved(complaint.id)">
+                Mark as Resolved
+              </button>
+            }
+          </td>
+        </tr>
+      }
     </tbody>
   </table>
+}
 </div>

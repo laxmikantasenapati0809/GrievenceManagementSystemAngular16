@@ -17,7 +17,7 @@
           type="text"
           class="form-control"
           placeholder="Enter username"
-        />
+          />
       </div>
 
       <!-- Password Field with Eye Icon -->
@@ -30,7 +30,7 @@
             [type]="showPassword ? 'text' : 'password'"
             class="form-control"
             placeholder="Enter password"
-          />
+            />
           <button type="button" class="eye-button" (click)="togglePasswordVisibility()">
             <i [class]="showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
           </button>
@@ -47,7 +47,7 @@
             [type]="showConfirmPassword ? 'text' : 'password'"
             class="form-control"
             placeholder="Confirm password"
-          />
+            />
           <button type="button" class="eye-button" (click)="toggleConfirmPasswordVisibility()">
             <i [class]="showConfirmPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
           </button>
@@ -63,7 +63,7 @@
           type="text"
           class="form-control"
           placeholder="Enter full name"
-        />
+          />
       </div>
 
       <!-- Email Field -->
@@ -75,16 +75,20 @@
           type="email"
           class="form-control"
           placeholder="Enter email"
-        />
+          />
       </div>
 
       <!-- Error and Success Messages -->
-      <div *ngIf="errorMessage" class="error-message">
-        {{ errorMessage }}
-      </div>
-      <div *ngIf="successMessage" class="success-message">
-        {{ successMessage }}
-      </div>
+      @if (errorMessage) {
+        <div class="error-message">
+          {{ errorMessage }}
+        </div>
+      }
+      @if (successMessage) {
+        <div class="success-message">
+          {{ successMessage }}
+        </div>
+      }
 
       <!-- Register Button -->
       <button type="submit" class="btn btn-primary" [disabled]="registerForm.invalid">

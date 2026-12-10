@@ -1,4 +1,5 @@
 // management.service.ts
+import { SessionService } from './session.service';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -11,13 +12,13 @@ import { ManagementLoginResponse } from '../models/ManagementLoginResponse';
 })
 export class ManagementService {
 
-  private apiUrl = 'http://localhost:9090/api/management';
+  private apiUrl = '/api/management';
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient, private session: SessionService) { }
 
   // Method to send management login data to backend
   managementLogin(username: string, password: string, roleType: string): Observable<ManagementLoginResponse> {
-    return this.http.post<ManagementLoginResponse>(`${this.apiUrl}/login`, { username, password, roleType });
+    return this.session.post<ManagementLoginResponse>(`${this.apiUrl}/login`, { username, password, roleType });
   }
 
   // Method to fetch complaints filtered by roleType
