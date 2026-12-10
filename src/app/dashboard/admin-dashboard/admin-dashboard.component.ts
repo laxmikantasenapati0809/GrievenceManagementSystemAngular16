@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { SessionService } from '../../services/session.service';
 import { Router } from '@angular/router';
 import { ComplaintService } from 'src/app/services/complaint.service';
 import { FeedbackService } from 'src/app/services/feedback.service';  // Assuming a service for feedback
@@ -46,7 +47,7 @@ export class AdminDashboardComponent implements OnInit {
   ];
 
   constructor(
-    private router: Router,
+    private router: Router, private session: SessionService,
     private complaintService: ComplaintService,
     private feedbackService: FeedbackService,
     private managementRoleService: ManagementRoleService
@@ -145,6 +146,6 @@ export class AdminDashboardComponent implements OnInit {
 
 
   redirectToLogin(): void {
-    this.router.navigate(['/login']);
+    this.session.logout().subscribe({next:()=>this.router.navigate(['/login']),error:()=>alert('Logout failed')});
   }
 }
