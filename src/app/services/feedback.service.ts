@@ -7,7 +7,7 @@ import { Feedback } from '../models/Feedback.model'; // Import the Feedback type
   providedIn: 'root'
 })
 export class FeedbackService {
-  private feedbackUrl = '/api/feedback';  // Assuming this is the endpoint for feedback
+  private feedbackUrl = 'http://localhost:9090/api/feedback';  // Assuming this is the endpoint for feedback
 
   constructor(private http: HttpClient) {}
 
