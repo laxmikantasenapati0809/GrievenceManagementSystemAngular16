@@ -7,7 +7,7 @@ import { ManagementRole } from 'src/app/models/ManagementRole.model';
   providedIn: 'root'
 })
 export class ManagementRoleService {
-  private apiUrl = 'http://localhost:9090/api/management';  // Make sure this matches the backend API URL
+  private apiUrl = '/api/management';  // Make sure this matches the backend API URL
 
   constructor(private http: HttpClient) {}
 
