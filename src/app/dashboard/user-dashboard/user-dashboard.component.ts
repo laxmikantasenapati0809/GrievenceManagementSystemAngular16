@@ -147,6 +147,5 @@ export class UserDashboardComponent implements OnInit {
   // Logout function
   logout(): void {
     this.authService.logout();
-    this.router.navigate(['/login']);
   }
 }
