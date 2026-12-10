@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, BehaviorSubject, of } from 'rxjs';
-import { tap, catchError } from 'rxjs/operators';
+import { Observable, BehaviorSubject } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { Router } from '@angular/router';
 
 @Injectable({
@@ -20,8 +20,7 @@ export class AuthService {
           localStorage.setItem('loggedInUser', JSON.stringify({ id: response.id, username: response.username }));
           this.loggedIn.next(true);
         }
-      }),
-      catchError(() => of(null))
+      })
     );
   }
 
@@ -35,8 +34,12 @@ export class AuthService {
   }
 
   getLoggedInUserId(): number | null {
-    const user = JSON.parse(localStorage.getItem('loggedInUser') || '{}');
-    return user.id || null;
+    try {
+      const user = JSON.parse(localStorage.getItem('loggedInUser') || '{}');
+      return Number.isSafeInteger(user.id) && user.id > 0 ? user.id : null;
+    } catch {
+      return null;
+    }
   }
 
   isAuthenticated(): Observable<boolean> {
@@ -45,7 +48,7 @@ export class AuthService {
   }
 
   hasToken(): boolean {
-    return !!localStorage.getItem('loggedInUser');
+    return this.getLoggedInUserId() !== null;
   }
 
   logout(): void {
