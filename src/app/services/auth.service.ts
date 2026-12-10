@@ -17,7 +17,7 @@ export class AuthService {
   login(username: string, password: string): Observable<any> {
     return this.session.post<any>(`${this.apiUrl}/login`, { username, password }).pipe(
       tap(response => {
-        if (response && response.id) {
+        if (response && response.id && response.username) {
           localStorage.setItem('loggedInUser', JSON.stringify({ id: response.id, username: response.username }));
           this.loggedIn.next(true);
         }
