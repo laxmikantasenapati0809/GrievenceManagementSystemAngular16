@@ -38,6 +38,7 @@ export class RegisterComponent {
   }
 
   onRegister() {
+    this.errorMessage = '';
     if (this.registerForm.invalid) {
       return;
     }
@@ -50,7 +51,8 @@ export class RegisterComponent {
       return;
     }
 
-    this.authService.register(this.registerForm.value).subscribe(
+    const { confirmPassword: _confirmation, ...registration } = this.registerForm.value;
+    this.authService.register(registration).subscribe(
       response => {
         this.successMessage = 'Registration successful!';
         this.router.navigate(['/login']);
