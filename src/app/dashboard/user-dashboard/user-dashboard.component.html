@@ -23,8 +23,8 @@
           <p><strong>Phone Number:</strong> {{ complaint.phoneNumber }}</p>
 
           <!-- Edit and Delete Buttons -->
-          <button (click)="editComplaintDetails(complaint)">Edit</button>
-          <button (click)="deleteComplaint(complaint.id)">Delete</button>
+          <button *ngIf="complaint.status === 'Pending'" (click)="editComplaintDetails(complaint)">Edit</button>
+          <button *ngIf="complaint.status === 'Pending'" (click)="deleteComplaint(complaint.id)">Delete</button>
         </div>
       </div>
       <ng-template #noComplaints>
