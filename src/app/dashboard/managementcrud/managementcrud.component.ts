@@ -61,14 +61,14 @@ export class ManagementcrudComponent implements OnInit {
 
         if (response && response.success) {
           // Extract the complaints data from the response
-          const complaints = response.data; // Assuming the complaints are under 'data'
+
 
 
           this.snackBar.open('Login successful!', 'Close', { duration: 2000 });
 
           setTimeout(() => {
             this.router.navigate(['/manageroperations'], {
-              queryParams: { roleType: roleType, complaints: JSON.stringify(complaints) }
+              queryParams: { roleType: roleType }
             });
           }, 500);
         } else {
