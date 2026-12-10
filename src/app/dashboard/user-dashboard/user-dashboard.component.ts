@@ -65,7 +65,7 @@ export class UserDashboardComponent implements OnInit {
   // Submit a new complaint
   submitComplaint(): void {
     const userId = this.authService.getLoggedInUserId();
-    if (!userId || !this.newComplaint.description || !this.newComplaint.managementType || !this.newComplaint.departmentType) {
+    if (!userId || !this.newComplaint.description || !this.newComplaint.managementType || !this.newComplaint.departmentType || !this.newComplaint.phoneNumber?.trim()) {
       this.showSnackBar('Please fill in all fields.', 'error-snackbar');
       return;
     }
