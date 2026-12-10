@@ -4,7 +4,10 @@ import { switchMap } from 'rxjs';
 import { Router } from '@angular/router';
 import { SessionService } from '../../../services/session.service';
 import { Complaint } from '../../../models/complaint.model';
-@Component({selector:'app-manageroperations',templateUrl:'./manageroperations.component.html',styleUrls:['./manageroperations.component.css']})
+@Component({
+    selector: 'app-manageroperations', templateUrl: './manageroperations.component.html', styleUrls: ['./manageroperations.component.css'],
+    standalone: false
+})
 export class ManageroperationsComponent implements OnInit {
  complaints:Complaint[]=[]; roleType=''; error='';
  constructor(private http:HttpClient,private router:Router,private session:SessionService){}

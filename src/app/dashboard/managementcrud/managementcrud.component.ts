@@ -5,9 +5,10 @@ import { ManagementService } from 'src/app/services/management.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 @Component({
-  selector: 'app-managementcrud',
-  templateUrl: './managementcrud.component.html',
-  styleUrls: ['./managementcrud.component.css']
+    selector: 'app-managementcrud',
+    templateUrl: './managementcrud.component.html',
+    styleUrls: ['./managementcrud.component.css'],
+    standalone: false
 })
 export class ManagementcrudComponent implements OnInit {
 
