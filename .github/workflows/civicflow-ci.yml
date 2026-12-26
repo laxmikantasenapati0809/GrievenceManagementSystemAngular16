@@ -24,6 +24,27 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+      - name: Preview compatible lockfile updates for review
+        env:
+          NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+        run: |
+          npm audit fix --package-lock-only --no-fund > "$RUNNER_TEMP/updates.txt" || true
+          tail -n 12 "$RUNNER_TEMP/updates.txt"
+          npm audit --omit=dev --json > "$RUNNER_TEMP/runtime.json" || true
+          node -p 'JSON.stringify(require(process.env.RUNNER_TEMP + "/runtime.json").metadata.vulnerabilities)'
+          node <<'NODE'
+          const fs = require('fs');
+          const old = JSON.parse(require('child_process').execFileSync('git', ['show','HEAD:package-lock.json'], {encoding:'utf8',maxBuffer:4000000}));
+          const updated = JSON.parse(fs.readFileSync('package-lock.json'));
+          const before = old.packages, after = updated.packages;
+          console.log('Reviewing direct and transitive updates');
+          for (const key of new Set([...Object.keys(before),...Object.keys(after)])) {
+            if (JSON.stringify(after[key]) !== JSON.stringify(before[key])) {
+              console.log('Package update ' + JSON.stringify([key, after[key] ?? null]));
+            }
+          }
+          NODE
+          git restore -- package-lock.json
       - run: npm ci
       - id: build
         run: npm run build
