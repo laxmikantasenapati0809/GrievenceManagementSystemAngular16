@@ -7,7 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "test:civicflow": "ng test --watch=false --browsers=ChromeHeadless --include=src/app/civicflow.component.spec.ts"
+    "test:civicflow": "ng test --watch=false --browsers=ChromeHeadless"
   },
   "private": true,
   "dependencies": {

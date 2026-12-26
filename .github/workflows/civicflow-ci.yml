@@ -25,9 +25,11 @@ jobs:
           java-version: '17'
           cache: maven
       - run: npm ci
-      - run: npm run build
+      - id: build
+        run: npm run build
       - run: npm run test:civicflow
       - name: Verify API, database and browser workflows
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: mvn -B -Dcivicflow.e2e=true verify
         working-directory: backend
       - name: Upload test results
