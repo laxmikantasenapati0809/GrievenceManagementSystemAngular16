@@ -6,7 +6,7 @@ A citizen needs to know whether an issue is still open. The service team needs a
 
 Use a fresh local database, fictional names and synthetic phone numbers. By default the Java tests start Spring Boot with isolated in-memory H2 databases. GitHub Actions also reruns the HTTP suite against a disposable PostgreSQL 16 service on the runner. They do not require a hosted database. Browser tests serve the compiled Angular files from the same origin as the API.
 
-For a manual run, create a citizen and an officer for the service area `Roads`. Use separate browser profiles to keep the sessions independent. Record the commit, browser, test ID and actual result for each run. The table defines expectations. The [workflow](../.github/workflows/civicflow-ci.yml) records automated results.
+For a manual run, create a citizen and an officer for the department `Roads`. Use separate browser profiles to keep the sessions independent. Record the commit, browser, test ID and actual result for each run. The table defines expectations. The [workflow](../.github/workflows/civicflow-ci.yml) records automated results.
 
 ## Regression scenarios
 
@@ -45,3 +45,14 @@ ORDER BY a.id;
 ```
 
 For a failed case, record the steps, expected and actual results, relevant response status and a screenshot with only test data. Link the issue to its regression test and rerun the failed case after the fix.
+
+## Department routing and log visibility
+
+| Scenario | Test data | Test case | Steps | Expected result |
+| --- | --- | --- | --- | --- |
+| CF-09 | One Water supply officer and one Sanitation officer | Check queues for identical issue types | Submit a Repair to each department. Sign in as each officer. Check Overview, Analytics, Updates and the filtered export. | Only the current department's tickets appear. The admin sees both. |
+| CF-10 | Two officers assigned to Roads | Check a shared queue | Create a Roads ticket. Resolve as the first officer. Refresh as the second. | Both officers see the same status. The log names the officer who resolved it. |
+| CF-11 | One officer, a citizen and an admin | Verify log visibility | Open a case, add a comment, resolve, then sign out. Check Officer log as the admin and verify the other users have no link. | Only the admin can retrieve the log. The citizen sees the case history without internal read or sign-in events. |
+| CF-12 | Admin with over 100 logged events | Review older events | Load older entries and search by officer or case. | Entries are ordered newest first without duplicates. Search covers the loaded pages. |
+
+The browser test captures the Water supply queue and the administrator log. The REST suite checks independent sessions, departmental filtering and log access on both databases. The shared-queue, export and pagination scenarios include manual checks.

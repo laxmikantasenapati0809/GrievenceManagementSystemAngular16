@@ -149,4 +149,46 @@ class CivicflowBrowserTest {
         assertThat(browser.findElement(By.cssSelector("[data-filter='In progress'] strong")).getText()).isEqualTo("1");
         capture("search-results");
     }
+
+    @Test
+    void officerWorksOnlyTheirQueueAndAdminReviewsHistory() throws Exception {
+        String hash = encoder.encode(PASSWORD);
+        db.update("INSERT INTO accounts(username,password,role,role_type) VALUES(?,?,'MANAGER','Water supply')",
+            "water.team",hash);
+        db.update("INSERT INTO accounts(username,password,role) VALUES(?,?,'ADMIN')","reviewer",hash);
+        db.update("INSERT INTO accounts(username,password,role) VALUES(?,?,'USER')",username,hash);
+        for (String department : new String[]{"Water supply","Sanitation"}) {
+            db.update("INSERT INTO complaints(description,management_type,department_type,phone_number,status,user_id)"
+                + " SELECT ?,'Repair',?,'0000000000','Pending',id FROM accounts WHERE username=?",
+                department.equals("Water supply") ? "Leaking pipe on Market Road" : "Missed bin collection",
+                department,username);
+        }
+        fill("username","water.team");
+        fill("password",PASSWORD);
+        click("Sign in");
+        wait.until(numberOfElementsToBe(ROWS,1));
+        assertThat(browser.findElement(ROWS).getText()).contains("Leaking pipe").doesNotContain("Missed bin");
+        assertThat(browser.findElement(By.tagName("aside")).getText()).doesNotContain("Officer log");
+        click("Analytics");
+        wait.until(visibilityOfElementLocated(By.xpath("//h2[.='Grievances by department']")));
+        click("Grievances");
+        wait.until(numberOfElementsToBe(ROWS,1));
+        click("Details");
+        fill("activityNote","Pipe repaired and pressure checked");
+        click("Resolved");
+        wait.until(textToBe(By.cssSelector("tbody .status"),"Resolved"));
+        capture("water-officer");
+        click("Sign out");
+        fill("username","reviewer");
+        fill("password",PASSWORD);
+        click("Sign in");
+        wait.until(elementToBeClickable(By.xpath("//button[normalize-space(.)='Refresh']")));
+        click("Officer log");
+        wait.until(visibilityOfElementLocated(By.cssSelector(".auditSearch")));
+        wait.until(textToBePresentInElementLocated(By.tagName("tbody"), "Pending → Resolved"));
+        assertThat(browser.findElement(By.tagName("tbody")).getText())
+            .contains("water.team","Water supply","Signed out","UI · Analytics")
+            .doesNotContain("Pipe repaired and pressure checked");
+        capture("administrator-log");
+    }
 }

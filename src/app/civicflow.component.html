@@ -11,7 +11,7 @@
       <p>Send a grievance to the right department, follow updates and reopen the case if you still need help.</p>
       <div class="steps">Submit &nbsp; → &nbsp; Track &nbsp; → &nbsp; Resolve</div>
     </section>
-    <form class="panel auth" (ngSubmit)="authenticate()">
+    <form *ngFor="let mode of [register]" class="panel auth" (ngSubmit)="authenticate()">
       <h2>{{register?'Create your account':'Welcome back'}}</h2>
       <p>{{register?'Join the citizen portal.':'Sign in as a citizen, officer or administrator.'}}</p>
       <label>Username
@@ -33,8 +33,8 @@
   <div *ngIf="profile as p" class="workspace">
     <aside>
       <small>WORKSPACE</small>
-      <button *ngFor="let item of pages" [class.active]="page===item" [attr.aria-current]="page===item ? 'page' : null" (click)="navigate(item)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons[item]"/></svg>{{item}}</button>
-      <button (click)="logout()"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['exit']"/></svg>Sign out</button>
+      <button [disabled]="busy" *ngFor="let item of pages" [class.active]="page===item" [attr.aria-current]="page===item ? 'page' : null" (click)="navigate(item)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons[item]"/></svg>{{item}}</button>
+      <button [disabled]="busy" (click)="logout()"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['exit']"/></svg>Sign out</button>
     </aside>
     <main class="content" *ngFor="let activePage of [page]">
       <div class="heading">
