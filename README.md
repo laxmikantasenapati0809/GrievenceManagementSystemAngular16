@@ -85,3 +85,15 @@ The [verification workflow](.github/workflows/civicflow-ci.yml) builds the front
 - [QA plan](docs/qa.md) maps manual scenarios to automated coverage and explains what remains to be tested.
 
 This is a demonstration project. Department names use exact matching. The automated suite covers H2, PostgreSQL 16 and Chrome. Validate production database behaviour, operational controls and deployment settings before handling real citizen data.
+
+## Assignment and service deadlines
+
+Admins can mark senior officers under **Officers**, reassign active cases in **Details**, and review exceptions under **Performance**. Officers see their department queue. Once assigned, only the owner and admins can post staff updates. Citizens retain their own feedback and reopening actions.
+
+New and reopened cases go to a regular officer with the fewest open cases in that department, with senior officers as backup. The scheduler retries unassigned cases and starts deadlines on existing open cases without timestamps. Changing departments or reassigning preserves the deadline. Reopening starts a new cycle.
+
+- `civicflow.sla.hours` defaults to 48 elapsed hours. Overdue cases go to a department senior or directly to admin review when no senior is available.
+- `civicflow.escalation.hours` defaults to 24 additional hours before admin review. The assigned officer can still resolve a case under admin review.
+- `civicflow.sweep.ms` defaults to 60000. Escalation events appear in the timeline. Refresh the workspace for background changes. There is no email delivery.
+
+Performance measures the latest cycle per case. Resolved and closed cases credit the resolving officer. Durations run from cycle start to resolution, including time before reassignment. Historical cases without timestamps and admin resolutions are excluded from officer resolution metrics.

@@ -96,6 +96,22 @@ describe('CivicFlow workspace', () => {
     }
   });
 
+  it('limits changes to the owner and reports only measured resolutions', () => {
+    app.profile = {id:2, username:'Sam', role:'MANAGER', roleType:'Works'};
+    expect(app.pages).not.toContain('Performance');
+    expect(app.canWork({...pending, assignee:'Kim'})).toBeFalse();
+    expect(app.canWork({...pending, assignee:'Sam'})).toBeTrue();
+    app.profile = {id:3, username:'admin', role:'ADMIN', roleType:''};
+    app.officers = [{username:'Sam', roleType:'Works'}, {username:'Kim', roleType:'Water'}];
+    app.tickets = [{...pending, assignee:'Sam', dueAt:'2024-01-01T00:00:00Z'},
+      {...pending, id:11, status:'Closed', resolvedBy:'Sam', startedAt:'2024-01-01T00:00:00Z',
+        resolvedAt:'2024-01-01T10:00:00Z', dueAt:'2024-01-02T00:00:00Z'}];
+    expect(app.eligible(pending).length).toBe(1);
+    expect(app.reviewQueue.length).toBe(1);
+    expect(app.performance[0]).toEqual(jasmine.objectContaining({open:1,late:1,resolved:1,hours:'10.0',met:100}));
+    expect(app.performance[1].met).toBeNull();
+  });
+
   it('resets filters and unsaved text when a session ends', async () => {
     app.search = 'streetlight';
     app.filter = 'Resolved';

@@ -137,3 +137,10 @@ button>.glyph {margin-right:7px}
 
 .cf .workspace aside button:disabled{opacity:1;cursor:progress}
 .cf .workspace aside button:focus-visible{outline-color:#79efd0}
+
+.cf .subline{display:block;margin-top:6px;letter-spacing:0;font-size:13px}
+.cf .overdue{color:#a42a19;background:#ffebe2;border-radius:6px;padding:4px 7px;font-weight:650}
+.cf .routebox{border-left:4px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel));padding:18px;margin:16px 0 24px;border-radius:10px}
+.cf .routebox select{max-width:260px;margin:6px 12px 6px 0}
+.cf .officerRow{flex-wrap:wrap}
+.cf progress{display:block;width:86px;height:9px;accent-color:var(--accent)}

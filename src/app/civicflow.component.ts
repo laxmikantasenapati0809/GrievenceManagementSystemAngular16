@@ -23,7 +23,15 @@ const STATUSES = ['Pending', 'In progress', 'Resolved', 'Closed'] as const;
 type Status = typeof STATUSES[number];
 type Filter = Status | 'All';
 
+interface Officer { username: string; roleType: string; senior?: boolean }
+
 interface Ticket {
+  assignee?: string | null;
+  startedAt?: string;
+  dueAt?: string;
+  resolvedAt?: string;
+  resolvedBy?: string;
+  escalation?: number;
   id: number;
   description: string;
   managementType: string;
@@ -55,7 +63,7 @@ export class CivicflowComponent implements OnInit {
   profile: Profile | null = null;
   tickets: Ticket[] = [];
   feedback: {rating: number; message: string}[] = [];
-  officers: {username: string; roleType: string}[] = [];
+  officers: Officer[] = [];
   updates: (Activity & {id: number})[] = [];
   selected: Ticket | null = null;
   activity: Activity[] = [];
@@ -81,6 +89,7 @@ export class CivicflowComponent implements OnInit {
   next = '';
 
   readonly icons: Record<string,string> = {
+  "Performance": "M3 4v16h18M6 15l5-6 4 3 6-8M16 4h5v5",
   "Overview": "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   "Grievances": "M4 4h16v13H9l-5 4z M8 9h8 M8 13h5",
   "Updates": "M3 12h4l3-8 4 16 3-8h4",
@@ -136,9 +145,68 @@ export class CivicflowComponent implements OnInit {
   }
 
   get pages() {
-    const extra = this.profile?.role === 'ADMIN' ? ['Officers', 'Officer log', 'Feedback']
+    const extra = this.profile?.role === 'ADMIN' ? ['Officers', 'Performance', 'Officer log', 'Feedback']
       : this.profile?.role === 'USER' ? ['Feedback'] : [];
     return ['Overview', 'Grievances', 'Updates', 'Analytics', ...extra, 'Settings'];
+  }
+
+  active(t: Ticket) {
+    return t.status === 'Pending' || t.status === 'In progress';
+  }
+
+  canWork(t: Ticket) {
+    return this.profile?.role !== 'MANAGER' || (t.departmentType === this.profile.roleType &&
+      (!t.assignee || t.assignee === this.profile.username));
+  }
+
+  late(t: Ticket) {
+    return !!t.dueAt && this.active(t) && Date.parse(t.dueAt) <= Date.now();
+  }
+
+  deadline(t: Ticket) {
+    if (!t.dueAt) return '';
+    if (!this.active(t)) return !t.resolvedAt ? '' :
+      Date.parse(t.resolvedAt) <= Date.parse(t.dueAt) ? 'Met SLA' : 'Resolved late';
+    if (t.escalation === 2) return 'Admin review';
+    if (t.escalation === 1) return 'Senior review';
+    return this.late(t) ? 'Overdue' : Math.ceil((Date.parse(t.dueAt)-Date.now())/3600000) + 'h left';
+  }
+
+  get reviewQueue() {
+    return this.tickets.filter(t => this.active(t) && (t.escalation || !t.assignee || this.late(t)));
+  }
+
+  get performance() {
+    return this.officers.map(o => {
+      const open = this.tickets.filter(t => this.active(t) && t.assignee === o.username);
+      const done = this.tickets.filter(t => !this.active(t) && t.resolvedBy === o.username &&
+        t.startedAt && t.resolvedAt && t.dueAt);
+      const onTime = done.filter(t => Date.parse(t.resolvedAt!) <= Date.parse(t.dueAt!)).length;
+      const elapsed = done.reduce((n,t) => n + Date.parse(t.resolvedAt!) - Date.parse(t.startedAt!), 0);
+      return { ...o, open: open.length, late: open.filter(t => this.late(t)).length,
+        resolved: done.length, hours: done.length ? (elapsed / done.length / 3600000).toFixed(1) : null,
+        met: done.length ? Math.round(100 * onTime / done.length) : null };
+    });
+  }
+
+  eligible(t: Ticket) {
+    return this.officers.filter(o => o.roleType === t.departmentType);
+  }
+
+  assign(t: Ticket, username: string) {
+    return this.run(async () => {
+      await request('/admin/assign/' + t.id, 'POST', {username});
+      await this.loadWorkspace();
+      this.notice = 'Assigned to ' + username + '. Deadline unchanged.';
+    });
+  }
+
+  toggleSenior(o: Officer) {
+    return this.run(async () => {
+      await request('/admin/senior', 'POST', {username:o.username, senior:String(!o.senior)});
+      await this.loadWorkspace();
+      this.notice = 'Officer role updated.';
+    });
   }
 
   get departmentStats() {
@@ -154,7 +222,7 @@ export class CivicflowComponent implements OnInit {
     const query = this.search.trim().toLowerCase();
     if (!query) return this.tickets;
     return this.tickets.filter(t =>
-      ('GRV-' + t.id + ' ' + t.description + ' ' + t.departmentType).toLowerCase().includes(query));
+      ('GRV-' + t.id + ' ' + t.description + ' ' + t.departmentType + ' ' + (t.assignee || '')).toLowerCase().includes(query));
   }
 
   private byStatus(tickets: Ticket[], filter: Filter) {

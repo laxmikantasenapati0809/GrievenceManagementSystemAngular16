@@ -100,9 +100,10 @@
                 <tr *ngFor="let t of filtered">
                   <td>GRV-{{t.id}}</td>
                   <td>{{t.description}}</td>
-                  <td>{{t.departmentType}}</td>
+                  <td>{{t.departmentType}}<small class="subline">{{t.assignee || 'Unassigned'}}</small></td>
                   <td>
                     <span class="status" [attr.data-status]="t.status" [class.resolved]="t.status==='Resolved'">{{t.status}}</span>
+                    <small class="subline" [class.overdue]="late(t)">{{deadline(t)}}</small>
                   </td>
                   <td>
                     <button class="secondary" [disabled]="busy" (click)="openActivity(t)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['details']"/></svg>Details</button>
@@ -123,19 +124,56 @@
             <button class="secondary" (click)="closeDetails()">Close details</button>
           </div>
           <p>{{t.description}}</p>
+          <div class="routebox">
+            <strong>{{t.assignee || 'Unassigned'}} · {{t.departmentType}}</strong>
+            <p *ngIf="t.dueAt">SLA deadline · {{t.dueAt | date:'medium'}} · {{deadline(t)}}</p>
+            <p *ngIf="t.resolvedAt">Resolved by {{t.resolvedBy}} · {{t.resolvedAt | date:'medium'}}</p>
+            <div *ngIf="p.role==='ADMIN' && active(t)">
+              <select #owner aria-label="Assign officer">
+                <option value="">Choose an officer</option>
+                <option *ngFor="let o of eligible(t)" [value]="o.username">{{o.username}}{{o.senior?' · Senior':''}}</option>
+              </select>
+              <button (click)="assign(t,owner.value)" [disabled]="busy || !owner.value || owner.value===t.assignee">Assign case</button>
+            </div>
+            <p *ngIf="!canWork(t)">Read only · Only the assigned officer or an administrator can act on this case for the department.</p>
+          </div>
           <h2>Activity timeline</h2>
           <article *ngFor="let a of activity" style="border-left:3px solid var(--accent);padding:8px 16px;margin:12px 0">
             <small>{{a.actor}} · {{a.createdAt | date:'medium'}}</small>
             <p>{{a.message}}</p>
           </article>
           <p *ngIf="!activity.length">No recorded activity yet.</p>
-          <form (ngSubmit)="postActivity()">
+          <form *ngIf="canWork(t)" (ngSubmit)="postActivity()">
             <label>Update or comment
               <textarea name="activityNote" [(ngModel)]="activityNote" required maxlength="3900"></textarea>
             </label>
             <button [disabled]="busy||!activityNote.trim()"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['Grievances']"/></svg>Add comment</button>
             <button type="button" *ngFor="let status of transitions(t)" [disabled]="busy||!activityNote.trim()" (click)="postActivity(status)">{{status==='Pending'?'Reopen':status==='Closed'?'Accept and close':status}}</button>
           </form>
+        </section>
+      </ng-container>
+      <ng-container *ngIf="page==='Performance' && p.role==='ADMIN'">
+        <section class="panel">
+          <div class="heading"><h2>Needs attention · {{reviewQueue.length}}</h2><small class="private">Admin only</small></div>
+          <p *ngIf="!reviewQueue.length">No overdue or unassigned cases.</p>
+          <article class="officerRow" *ngFor="let t of reviewQueue">
+            <strong>GRV-{{t.id}} · {{t.departmentType}}</strong>
+            <p>{{t.assignee || 'Unassigned'}} · {{deadline(t)}}</p>
+            <button class="secondary" [disabled]="busy" (click)="page='Grievances'; openActivity(t)">Review</button>
+          </article>
+        </section>
+        <section class="panel">
+          <h2>Officer performance</h2>
+          <p>Open cases count towards their current owner. Resolution times and SLA results use the latest completed cycle and credit the officer who resolved it.</p>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Officer</th><th>Open</th><th>Overdue</th><th>Resolved</th><th>Avg. time</th><th>On time</th></tr></thead>
+            <tbody><tr *ngFor="let o of performance">
+              <td><strong>{{o.username}}</strong><small class="subline">{{o.roleType}}{{o.senior?' · Senior':''}}</small></td>
+              <td>{{o.open}}</td><td [class.overdue]="o.late>0">{{o.late}}</td><td>{{o.resolved}}</td>
+              <td>{{o.hours===null?'—':o.hours+'h'}}</td>
+              <td>{{o.met===null?'—':o.met+'%'}}<progress *ngIf="o.met!==null" [value]="o.met" max="100" aria-label="On time"></progress></td>
+            </tr></tbody>
+          </table></div>
         </section>
       </ng-container>
       <section class="panel" *ngIf="page==='Officers'">
@@ -198,7 +236,8 @@
         <p *ngIf="!officers.length">No officers created yet.</p>
         <article class="officerRow" *ngFor="let o of officers"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['Officers']"/></svg>
           <strong>{{o.username}}</strong>
-          <p>{{o.roleType}}</p>
+          <p>{{o.roleType}} · {{o.senior?'Senior officer':'Officer'}}</p>
+          <button class="secondary" [disabled]="busy" (click)="toggleSenior(o)">{{o.senior?'Remove senior role':'Make senior'}}</button>
         </article>
       </section>
       <section class="panel" *ngIf="p.role==='ADMIN' && page==='Officer log'">
