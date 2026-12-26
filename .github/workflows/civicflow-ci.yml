@@ -1,7 +1,7 @@
 name: CivicFlow verification
 on:
   push:
-    branches: [main, enhancement/gms-2.0, feature/civicflow-qa]
+    branches: [main, enhancement/gms-2.0]
   pull_request:
     branches: [main, enhancement/gms-2.0]
   workflow_dispatch:
@@ -10,6 +10,20 @@ permissions:
   contents: read
 
 jobs:
+  dependencies:
+    name: Review npm dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.3'
+      - name: Summarize all packages
+        run: npm audit --audit-level=none
+      - name: Check runtime packages
+        run: npm audit --omit=dev --audit-level=high
+
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
