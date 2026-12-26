@@ -7,11 +7,9 @@
   <main *ngIf="!profile" class="welcome">
     <section class="intro">
       <small>CITIZEN SERVICES</small>
-      <h1>Report an issue.
-      <br>Track it to resolution.</h1>
+      <h1>Report an issue.<br>Track it to resolution.</h1>
       <p>Send a grievance to the right department, follow updates and reopen the case if you still need help.</p>
-      <div class="steps">Submit &nbsp; → &nbsp; Track &nbsp; → &nbsp; Resolve
-      </div>
+      <div class="steps">Submit &nbsp; → &nbsp; Track &nbsp; → &nbsp; Resolve</div>
     </section>
     <form class="panel auth" (ngSubmit)="authenticate()">
       <h2>{{register?'Create your account':'Welcome back'}}</h2>
@@ -50,8 +48,9 @@
       <ng-container *ngIf="page==='Overview'||page==='Grievances'">
         <div class="metrics" role="group" aria-label="Filter grievances by status">
           <button type="button" *ngFor="let m of metrics; trackBy: trackMetric" [attr.data-filter]="m.filter" [attr.aria-pressed]="filter===m.filter" (click)="filter=m.filter">
-          <small>{{m.label}}</small>
-          <strong>{{m.value}}</strong></button>
+            <small>{{m.label}}</small>
+            <strong>{{m.value}}</strong>
+          </button>
         </div>
         <section class="panel" *ngIf="p.role==='USER'">
           <h2>{{editing?'Edit grievance':'Submit a grievance'}}</h2>
@@ -96,12 +95,9 @@
               </thead>
               <tbody>
                 <tr *ngFor="let t of filtered">
-                  <td>GRV-{{t.id}}
-                  </td>
-                  <td>{{t.description}}
-                  </td>
-                  <td>{{t.departmentType}}
-                  </td>
+                  <td>GRV-{{t.id}}</td>
+                  <td>{{t.description}}</td>
+                  <td>{{t.departmentType}}</td>
                   <td>
                     <span class="status" [attr.data-status]="t.status" [class.resolved]="t.status==='Resolved'">{{t.status}}</span>
                   </td>

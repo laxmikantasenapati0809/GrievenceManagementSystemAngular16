@@ -1,27 +1,81 @@
-# GMS
+# CivicFlow · Grievance management
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 16.2.16.
+CivicFlow gives residents a tracking number for a service issue and lets them decide whether the reported fix actually solved it. Officers work from a queue for their service area. Administrators manage officers, view grievances across departments and review feedback.
 
-## Development server
+[Manual test plan](docs/qa.md) · [Browser tests](backend/src/test/java/com/gms/CivicflowBrowserTest.java) · [API and SQL checks](backend/src/test/java/com/gms/GrievanceApiTest.java) · [GitHub Actions](https://github.com/laxmikantasenapati0809/GrievenceManagementSystemAngular16/actions?query=workflow%3A%22CivicFlow+verification%22)
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+## Follow one case
 
-## Code scaffolding
+An example citizen reports a broken streetlight on Market Road. An officer records what was fixed. If the light is still out, the citizen can reopen the same case without losing the conversation.
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+```mermaid
+stateDiagram-v2
+    [*] --> Pending : Submit
+    Pending --> InProgress : Start work
+    Pending --> Resolved : Resolve directly
+    InProgress --> Resolved : Resolve
+    Resolved --> Pending : Reopen
+    Resolved --> Closed : Accept fix
+    Closed --> [*]
+    state "In progress" as InProgress
+```
 
-## Build
+- **Citizen** — Submit, edit or delete pending grievances. Add comments, reopen or close a resolved case and leave feedback.
+- **Officer** — View grievances for an assigned service area, record progress and explain the resolution.
+- **Administrator** — Create officers, review all grievances and inspect activity and feedback.
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+Search by tracking ID, description or department. The dashboard counts follow the search. Selecting a status filters the visible rows and CSV export.
 
-## Running unit tests
+## Run locally
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+Use Node.js 22.22.3, Java 17 and Maven 3.9, or compatible versions. The commands below assume PowerShell and a checkout of this branch. Use fictional data for the demo.
 
-## Running end-to-end tests
+**1. Start Spring Boot** from the repository root. Choose a local administrator password of at least eight characters when prompted. It is only used to create the first admin account.
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+```powershell
+Set-Location backend
+$env:GMS_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Local admin password' -AsSecureString)).Password
+mvn spring-boot:run
+```
 
-## Further help
+**2. Start Angular** from the repository root in a second terminal.
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+```powershell
+npm ci
+npm start
+```
+
+**3. Open [localhost:4200](http://localhost:4200).** Sign in as `admin`, create an officer for `Roads` and sign out. Register a citizen and submit a case with the exact same service area. Sign in as the officer to resolve it. Return as the citizen to accept or reopen it.
+
+The Angular dev server proxies `/api` to port 9090. Local H2 data persists under `backend/data`. The [runtime configuration](backend/src/main/resources/application.properties) also supports PostgreSQL through `JDBC_DATABASE_URL`, `DB_USER` and `DB_PASSWORD`. Keep credentials outside the repository.
+
+## Run the tests
+
+Install Chrome for the browser suites. Run from the repository root after `npm ci`.
+
+```powershell
+npm run build
+npm run test:civicflow
+Set-Location backend
+mvn -B "-Dcivicflow.e2e=true" verify
+```
+
+| Layer | Tools | Example |
+| --- | --- | --- |
+| Frontend | Angular 22, TypeScript, Jasmine, Karma | A status conflict refreshes the ticket and preserves an unsent note. |
+| HTTP API | Spring Boot, JUnit 5, REST Assured | An officer resolves the case twice with a citizen reopening it in between. |
+| Persistence | JDBC, SQL, H2, PostgreSQL | The saved status and ordered actors match the six expected events. |
+| Browser | Selenium WebDriver, headless Chrome | A citizen deletes a ticket while its details and edit form are both open. |
+
+The browser tests use the production build in `dist/gms` and start a test server on a random port. They need no running development server. From `backend`, run `mvn verify` for Java checks without the browser suite.
+
+The [verification workflow](.github/workflows/civicflow-ci.yml) builds the frontend and runs the suites. A second job repeats the REST Assured tests on an isolated PostgreSQL 16 service and saves the results in `civicflow-postgres-results`. The `civicflow-test-results` artifact retains Java test reports and browser screenshots for seven days. Locally, see `backend/target/surefire-reports` and `backend/target/screenshots`.
+
+## Project structure
+
+- [Angular entry point](src/main.ts) starts the standalone [CivicFlow component](src/app/civicflow.component.ts). The older module and dashboards remain in the repository for reference.
+- [HTTP client](src/app/portal-api.ts) handles requests, session tokens and context-specific errors.
+- [Spring controller](backend/src/main/java/com/gms/Api.java) handles sessions, role checks and grievance transitions. [Schema](backend/src/main/resources/schema.sql) defines the tables.
+- [QA plan](docs/qa.md) maps manual scenarios to automated coverage and explains what remains to be tested.
+
+This is a demonstration project. Service areas use exact text matching. The automated suite covers H2, PostgreSQL 16 and Chrome. Validate production database behaviour, operational controls and deployment settings before handling real citizen data.

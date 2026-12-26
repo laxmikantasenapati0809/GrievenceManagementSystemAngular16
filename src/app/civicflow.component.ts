@@ -157,6 +157,7 @@ export class CivicflowComponent implements OnInit {
           ...credentials, fullName: this.fullName, email: this.email
         });
         this.register = false;
+        this.password = '';
         this.notice = 'Account created. Sign in to continue.';
       } else {
         this.profile = await request<Profile>('/auth/portal', 'POST', credentials);
@@ -164,7 +165,6 @@ export class CivicflowComponent implements OnInit {
         this.password = '';
         await this.loadWorkspace();
       }
-      this.password = '';
     });
   }
 
