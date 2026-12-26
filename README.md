@@ -69,7 +69,7 @@ mvn -B "-Dcivicflow.e2e=true" verify
 
 The browser tests use the production build in `dist/gms` and start a test server on a random port. They need no running development server. From `backend`, run `mvn verify` for Java checks without the browser suite.
 
-The [verification workflow](.github/workflows/civicflow-ci.yml) builds the frontend and runs the suites. A second job repeats the REST Assured tests on an isolated PostgreSQL 16 service and saves the results in `civicflow-postgres-results`. The `civicflow-test-results` artifact retains Java test reports and browser screenshots for seven days. Locally, see `backend/target/surefire-reports` and `backend/target/screenshots`.
+The [verification workflow](.github/workflows/civicflow-ci.yml) builds the frontend and runs the suites. A dependency job reports npm advisories and checks runtime packages for high or critical findings. A database job repeats the REST Assured tests on an isolated PostgreSQL 16 service and saves the results in `civicflow-postgres-results`. The `civicflow-test-results` artifact retains Java test reports and browser screenshots for seven days. Locally, see `backend/target/surefire-reports` and `backend/target/screenshots`.
 
 ## Project structure
 

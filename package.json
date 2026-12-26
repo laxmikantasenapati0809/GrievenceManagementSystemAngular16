@@ -40,6 +40,7 @@
     "typescript": "~6.0.3"
   },
   "overrides": {
-    "terser@5.51.2": "5.51.4"
+    "terser@5.51.2": "5.51.4",
+    "http-proxy-middleware@4.2.1": "4.2.2"
   }
 }

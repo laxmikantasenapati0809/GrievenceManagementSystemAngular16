@@ -24,27 +24,6 @@ jobs:
       - name: Check runtime packages
         run: npm audit --omit=dev --audit-level=high
 
-      - name: Evaluate a compatible development proxy patch
-        run: |
-          npm view 'http-proxy-middleware@^4.2.2' version --json
-          node <<'NODE'
-          const fs = require('fs');
-          const pkg = require('./package.json');
-          pkg.overrides['http-proxy-middleware@4.2.1'] = '^4.2.2';
-          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
-          NODE
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          node <<'NODE'
-          const old = JSON.parse(require('child_process').execFileSync('git', ['show','HEAD:package-lock.json'], {encoding:'utf8',maxBuffer:4000000}));
-          const before = old.packages, after = require('./package-lock.json').packages;
-          for (const key of new Set([...Object.keys(before),...Object.keys(after)])) {
-            if (JSON.stringify(after[key]) !== JSON.stringify(before[key])) {
-              console.log('Package update ' + JSON.stringify([key, after[key] ?? null]));
-            }
-          }
-          NODE
-          npm audit --audit-level=none
-
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
