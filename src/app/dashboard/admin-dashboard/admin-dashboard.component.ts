@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { SessionService } from '../../services/session.service';
 import { Router } from '@angular/router';
 import { ComplaintService } from 'src/app/services/complaint.service';
 import { FeedbackService } from 'src/app/services/feedback.service';  // Assuming a service for feedback
@@ -8,9 +9,11 @@ import { ManagementRole } from 'src/app/models/ManagementRole.model';
 import { ManagementRoleService } from 'src/app/services/management-role.service';
 
 @Component({
-  selector: 'app-admin-dashboard',
-  templateUrl: './admin-dashboard.component.html',
-  styleUrls: ['./admin-dashboard.component.css']
+    selector: 'app-admin-dashboard',
+    templateUrl: './admin-dashboard.component.html',
+    styleUrls: ['./admin-dashboard.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class AdminDashboardComponent implements OnInit {
   totalGrievances = 0;
@@ -46,7 +49,7 @@ export class AdminDashboardComponent implements OnInit {
   ];
 
   constructor(
-    private router: Router,
+    private router: Router, private session: SessionService,
     private complaintService: ComplaintService,
     private feedbackService: FeedbackService,
     private managementRoleService: ManagementRoleService
@@ -84,7 +87,6 @@ export class AdminDashboardComponent implements OnInit {
     this.complaintService.getAllComplaints().subscribe({
       next: (data) => {
         this.complaints = data;
-        this.showGrievances = true;
       },
       error: (error) => {
         console.error('Error fetching complaints:', error);
@@ -125,7 +127,6 @@ export class AdminDashboardComponent implements OnInit {
     }
 
     const roleData = new ManagementRole(this.roleUsername, this.rolePassword, this.selectedRole);
-    console.log('roleData to be sent:', roleData); // Check the data
 
     this.managementRoleService.addManagementRole(roleData).subscribe({
       next: (response) => {
@@ -147,6 +148,6 @@ export class AdminDashboardComponent implements OnInit {
 
 
   redirectToLogin(): void {
-    this.router.navigate(['/login']);
+    this.session.logout().subscribe({next:()=>this.router.navigate(['/login']),error:()=>alert('Logout failed')});
   }
 }

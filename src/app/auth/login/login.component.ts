@@ -1,13 +1,15 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 @Component({
-  selector: 'app-login',
-  templateUrl: './login.component.html',
-  styleUrls: ['./login.component.css']
+    selector: 'app-login',
+    templateUrl: './login.component.html',
+    styleUrls: ['./login.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class LoginComponent {
   loginForm: FormGroup;
@@ -39,6 +41,7 @@ export class LoginComponent {
 
   // Login submission method
   onLogin() {
+    this.errorMessage = '';
     if (this.loginForm.invalid) {
       this.errorMessage = 'Please fill in all required fields correctly.';
       return;
@@ -49,7 +52,6 @@ export class LoginComponent {
     this.authService.login(username, password).subscribe(
       response => {
         if (response && response.username && response.id) {
-          this.authService.setUser(response.username, response.id);
           this.snackBar.open('Logged in successfully!', 'Close', {
             duration: 2000,
             verticalPosition: 'top',

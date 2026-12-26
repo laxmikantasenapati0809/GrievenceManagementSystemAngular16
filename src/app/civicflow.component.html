@@ -1,0 +1,280 @@
+<div class="cf" [class.dark]="dark">
+  <header>
+    <strong class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#3949bc"/><path d="M30 11H15a7 7 0 0 0-7 7v4a7 7 0 0 0 7 7h4l5 4v-4" stroke="white" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="m16 19 5 5 11-11" fill="none" stroke="#79efd0" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>CivicFlow</strong>
+    <span>Grievance management</span>
+    <button class="secondary" (click)="dark=!dark"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['moon']"/></svg>{{dark?'Light':'Dark'}} mode</button>
+  </header>
+  <main *ngIf="!profile" class="welcome">
+    <section class="intro">
+      <small>CITIZEN SERVICES</small>
+      <h1>Report an issue.<br>Track it to resolution.</h1>
+      <p>Send a grievance to the right department, follow updates and reopen the case if you still need help.</p>
+      <div class="steps">Submit &nbsp; → &nbsp; Track &nbsp; → &nbsp; Resolve</div>
+    </section>
+    <form *ngFor="let mode of [register]" class="panel auth" (ngSubmit)="authenticate()">
+      <h2>{{register?'Create your account':'Welcome back'}}</h2>
+      <p>{{register?'Join the citizen portal.':'Sign in as a citizen, officer or administrator.'}}</p>
+      <label>Username
+        <input name="username" [(ngModel)]="username" required autocomplete="username">
+      </label>
+      <label *ngIf="register">Full name
+        <input name="fullName" [(ngModel)]="fullName" required>
+      </label>
+      <label *ngIf="register">Email
+        <input name="email" type="email" [(ngModel)]="email" required>
+      </label>
+      <label>Password
+        <input name="password" type="password" [(ngModel)]="password" required [attr.autocomplete]="register?'new-password':'current-password'">
+      </label>
+      <button [disabled]="busy">{{register?'Create account':'Sign in'}}</button>
+      <button type="button" class="secondary" (click)="register=!register;error=''">{{register?'Back to sign in':'New citizen? Register'}}</button>
+    </form>
+  </main>
+  <div *ngIf="profile as p" class="workspace">
+    <aside>
+      <small>WORKSPACE</small>
+      <button [disabled]="busy" *ngFor="let item of pages" [class.active]="page===item" [attr.aria-current]="page===item ? 'page' : null" (click)="navigate(item)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons[item]"/></svg>{{item}}</button>
+      <button [disabled]="busy" (click)="logout()"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['exit']"/></svg>Sign out</button>
+    </aside>
+    <main class="content" *ngFor="let activePage of [page]">
+      <div class="heading">
+        <div>
+          <small>{{p.role==='MANAGER' ? p.roleType + ' · Officer' : p.role==='USER' ? 'Citizen' : 'Administrator'}}</small>
+          <h1>{{page}}</h1>
+          <p>{{p.username}} · {{p.role==='MANAGER'?'Department queue':p.role==='ADMIN'?'All departments':'My cases'}}</p>
+        </div>
+        <button class="secondary" [disabled]="busy" (click)="refresh()"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['refresh']"/></svg>Refresh</button>
+      </div>
+      <ng-container *ngIf="page==='Overview'||page==='Grievances'">
+        <div class="metrics" role="group" aria-label="Filter grievances by status">
+          <button type="button" *ngFor="let m of metrics; trackBy: trackMetric" [attr.data-filter]="m.filter" [attr.aria-pressed]="filter===m.filter" (click)="filter=m.filter">
+            <small><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons[m.filter]"/></svg>{{m.label}}</small>
+            <strong>{{m.value}}</strong>
+          </button>
+        </div>
+        <section class="panel" *ngIf="p.role==='USER'">
+          <h2>{{editing?'Edit grievance':'Submit a grievance'}}</h2>
+          <form (ngSubmit)="submitTicket()" class="fields">
+            <label>Issue type
+              <input placeholder="e.g. Pothole" name="area" [(ngModel)]="draft.managementType" required maxlength="100">
+            </label>
+            <label>Department
+              <select name="dept" [(ngModel)]="draft.departmentType" required>
+                <option disabled value="">Select department</option>
+                <option *ngFor="let dep of departments" [value]="dep">{{dep}}</option>
+              </select>
+            </label>
+            <label>Phone
+              <input name="phone" [(ngModel)]="draft.phoneNumber" required maxlength="30">
+            </label>
+            <label class="wide">Description
+              <textarea name="desc" [(ngModel)]="draft.description" required maxlength="4000"></textarea>
+            </label>
+            <button [disabled]="busy">{{editing?'Save changes':'Submit grievance'}}</button>
+            <button type="button" class="secondary" *ngIf="editing" (click)="resetDraft()">Cancel edit</button>
+          </form>
+        </section>
+        <section class="panel">
+          <div class="heading">
+            <h2>Grievances</h2>
+            <button class="secondary" (click)="exportCsv()"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['download']"/></svg>Export CSV</button>
+          </div>
+          <div class="filters">
+            <input aria-label="Search grievances" placeholder="Search grievances…" [(ngModel)]="search">
+            <select aria-label="Filter status" [(ngModel)]="filter">
+              <option *ngFor="let option of filters" [value]="option">{{option}}</option>
+            </select>
+          </div>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tracking ID</th>
+                  <th>Description</th>
+                  <th>Department</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let t of filtered">
+                  <td>GRV-{{t.id}}</td>
+                  <td>{{t.description}}</td>
+                  <td>{{t.departmentType}}<small class="subline">{{t.assignee || 'Unassigned'}}</small></td>
+                  <td>
+                    <span class="status" [attr.data-status]="t.status" [class.resolved]="t.status==='Resolved'">{{t.status}}</span>
+                    <small class="subline" [class.overdue]="late(t)">{{deadline(t)}}</small>
+                  </td>
+                  <td>
+                    <button class="secondary" [disabled]="busy" (click)="openActivity(t)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['details']"/></svg>Details</button>
+                    <ng-container *ngIf="p.role==='USER'&&t.status==='Pending'">
+                      <button class="secondary" [disabled]="busy" (click)="edit(t)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['edit']"/></svg>Edit</button>
+                      <button class="secondary" [disabled]="busy" (click)="remove(t)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['delete']"/></svg>Delete</button>
+                    </ng-container>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <p *ngIf="!filtered.length">No grievances match your search.</p>
+          </div>
+        </section>
+        <section class="panel" aria-label="Grievance details" *ngIf="selected as t">
+          <div class="heading">
+            <h2>GRV-{{t.id}} · {{t.status}}</h2>
+            <button class="secondary" (click)="closeDetails()">Close details</button>
+          </div>
+          <p>{{t.description}}</p>
+          <div class="routebox">
+            <strong>{{t.assignee || 'Unassigned'}} · {{t.departmentType}}</strong>
+            <p *ngIf="t.dueAt">SLA deadline · {{t.dueAt | date:'medium'}} · {{deadline(t)}}</p>
+            <p *ngIf="t.resolvedAt">Resolved by {{t.resolvedBy}} · {{t.resolvedAt | date:'medium'}}</p>
+            <div *ngIf="p.role==='ADMIN' && active(t)">
+              <select #owner aria-label="Assign officer">
+                <option value="">Choose an officer</option>
+                <option *ngFor="let o of eligible(t)" [value]="o.username">{{o.username}}{{o.senior?' · Senior':''}}</option>
+              </select>
+              <button (click)="assign(t,owner.value)" [disabled]="busy || !owner.value || owner.value===t.assignee">Assign case</button>
+            </div>
+            <p *ngIf="!canWork(t)">Read only · Only the assigned officer or an administrator can act on this case for the department.</p>
+          </div>
+          <h2>Activity timeline</h2>
+          <article *ngFor="let a of activity" style="border-left:3px solid var(--accent);padding:8px 16px;margin:12px 0">
+            <small>{{a.actor}} · {{a.createdAt | date:'medium'}}</small>
+            <p>{{a.message}}</p>
+          </article>
+          <p *ngIf="!activity.length">No recorded activity yet.</p>
+          <form *ngIf="canWork(t)" (ngSubmit)="postActivity()">
+            <label>Update or comment
+              <textarea name="activityNote" [(ngModel)]="activityNote" required maxlength="3900"></textarea>
+            </label>
+            <button [disabled]="busy||!activityNote.trim()"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['Grievances']"/></svg>Add comment</button>
+            <button type="button" *ngFor="let status of transitions(t)" [disabled]="busy||!activityNote.trim()" (click)="postActivity(status)">{{status==='Pending'?'Reopen':status==='Closed'?'Accept and close':status}}</button>
+          </form>
+        </section>
+      </ng-container>
+      <ng-container *ngIf="page==='Performance' && p.role==='ADMIN'">
+        <section class="panel">
+          <div class="heading"><h2>Needs attention · {{reviewQueue.length}}</h2><small class="private">Admin only</small></div>
+          <p *ngIf="!reviewQueue.length">No overdue or unassigned cases.</p>
+          <article class="officerRow" *ngFor="let t of reviewQueue">
+            <strong>GRV-{{t.id}} · {{t.departmentType}}</strong>
+            <p>{{t.assignee || 'Unassigned'}} · {{deadline(t)}}</p>
+            <button class="secondary" [disabled]="busy" (click)="page='Grievances'; openActivity(t)">Review</button>
+          </article>
+        </section>
+        <section class="panel">
+          <h2>Officer performance</h2>
+          <p>Open cases count towards their current owner. Resolution times and SLA results use the latest completed cycle and credit the officer who resolved it.</p>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Officer</th><th>Open</th><th>Overdue</th><th>Resolved</th><th>Avg. time</th><th>On time</th></tr></thead>
+            <tbody><tr *ngFor="let o of performance">
+              <td><strong>{{o.username}}</strong><small class="subline">{{o.roleType}}{{o.senior?' · Senior':''}}</small></td>
+              <td>{{o.open}}</td><td [class.overdue]="o.late>0">{{o.late}}</td><td>{{o.resolved}}</td>
+              <td>{{o.hours===null?'—':o.hours+'h'}}</td>
+              <td>{{o.met===null?'—':o.met+'%'}}<progress *ngIf="o.met!==null" [value]="o.met" max="100" aria-label="On time"></progress></td>
+            </tr></tbody>
+          </table></div>
+        </section>
+      </ng-container>
+      <section class="panel" *ngIf="page==='Officers'">
+        <h2>Add an officer</h2>
+        <form class="fields" (ngSubmit)="addOfficer()">
+          <label>Username
+            <input name="officer" [(ngModel)]="officer.username" required>
+          </label>
+          <label>Department
+            <input name="roleType" list="departmentList" placeholder="Select or add a department" [(ngModel)]="officer.roleType" maxlength="100" required>
+            <datalist id="departmentList"><option *ngFor="let dep of departments" [value]="dep"></option></datalist>
+          </label>
+          <label>Password
+            <input name="officerPassword" type="password" [(ngModel)]="officer.password" required minlength="8">
+          </label>
+          <button [disabled]="busy"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['plus']"/></svg>Create officer</button>
+        </form>
+        <p>Each officer works in one department. Multiple officers can share its queue.</p>
+      </section>
+      <section class="panel" *ngIf="page==='Feedback'">
+        <h2>Citizen feedback</h2>
+        <form *ngIf="p.role==='USER'" (ngSubmit)="sendFeedback()">
+          <label>Rating
+            <select name="rating" [(ngModel)]="rating">
+              <option *ngFor="let n of [1,2,3,4,5]" [ngValue]="n">{{n}}</option>
+            </select>
+          </label>
+          <label>Message
+            <textarea name="feedback" [(ngModel)]="message" required maxlength="4000"></textarea>
+          </label>
+          <button [disabled]="busy"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['Feedback']"/></svg>Send feedback</button>
+        </form>
+        <article *ngFor="let f of feedback">
+          <strong>{{f.rating}} / 5</strong>
+          <p>{{f.message}}</p>
+        </article>
+      </section>
+      <section class="panel" *ngIf="page==='Updates'">
+        <h2>Recent activity</h2>
+        <p *ngIf="!updates.length">No updates yet.</p>
+        <article *ngFor="let u of updates" style="border-bottom:1px solid var(--line);padding:12px">
+          <strong>GRV-{{u.id}} · {{u.actor}}</strong>
+          <p>{{u.message}}</p>
+          <small>{{u.createdAt | date:'medium'}}</small>
+        </article>
+      </section>
+      <section class="panel" *ngIf="page==='Analytics'">
+        <h2>Grievances by department</h2>
+        <p *ngIf="!departmentStats.length">No grievances yet.</p>
+        <div *ngFor="let d of departmentStats" style="margin:16px 0">
+          <strong>{{d.name}} · {{d.count}}</strong>
+          <div style="background:var(--line);border-radius:8px;height:12px;margin-top:8px">
+            <div [style.width.%]="100*d.count/tickets.length" style="background:var(--accent);height:12px;border-radius:8px;transition:width .4s">
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="panel" *ngIf="page==='Officers'">
+        <h2>Officer directory</h2>
+        <p *ngIf="!officers.length">No officers created yet.</p>
+        <article class="officerRow" *ngFor="let o of officers"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['Officers']"/></svg>
+          <strong>{{o.username}}</strong>
+          <p>{{o.roleType}} · {{o.senior?'Senior officer':'Officer'}}</p>
+          <button class="secondary" [disabled]="busy" (click)="toggleSenior(o)">{{o.senior?'Remove senior role':'Make senior'}}</button>
+        </article>
+      </section>
+      <section class="panel" *ngIf="p.role==='ADMIN' && page==='Officer log'">
+        <div class="heading"><h2>Officer activity</h2><small class="private"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['Closed']"/></svg> Admin only</small></div>
+        <p>Newest events first. Times are shown in your local time zone.</p>
+        <input class="auditSearch" type="search" [(ngModel)]="auditQuery" aria-label="Search loaded activity" placeholder="Search loaded entries by officer, department, action or case">
+        <div class="tablewrap">
+          <table><thead><tr><th>Time</th><th>Officer</th><th>Department</th><th>Action</th><th>Case</th></tr></thead>
+            <tbody><tr *ngFor="let entry of visibleLogs">
+              <td>{{entry.occurredAt | date:'dd MMM yyyy, HH:mm:ss'}}</td>
+              <td><strong>{{entry.officer}}</strong></td>
+              <td>{{entry.department}}</td><td>{{entry.action}}</td>
+              <td>{{entry.ticketId ? 'GRV-' + entry.ticketId : '—'}}</td>
+            </tr></tbody>
+          </table>
+        </div>
+        <p *ngIf="!visibleLogs.length">No matching activity in the loaded entries.</p>
+        <button class="secondary" *ngIf="moreLogs" (click)="loadOlder()" [disabled]="busy">Load older events</button>
+      </section>
+      <section class="panel" *ngIf="page==='Settings'">
+        <h2>Change password</h2>
+        <form (ngSubmit)="changePassword()">
+          <label>Current password
+            <input name="current" type="password" [(ngModel)]="current" required>
+          </label>
+          <label>New password
+            <input name="next" type="password" [(ngModel)]="next" required minlength="8">
+          </label>
+          <button [disabled]="busy"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['Closed']"/></svg>Update password</button>
+        </form>
+      </section>
+    </main>
+  </div>
+  <div class="notice error" role="alert" *ngIf="error">{{error}}
+    <button (click)="error=''" aria-label="Dismiss">×</button>
+  </div>
+  <div class="notice" role="status" *ngIf="notice && !error">{{notice}}
+    <button (click)="notice=''" aria-label="Dismiss">×</button>
+  </div>
+</div>

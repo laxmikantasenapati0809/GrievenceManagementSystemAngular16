@@ -1,0 +1,8 @@
+node_modules
+dist
+.git
+.angular
+backend/target
+backend/data
+.env
+*.log

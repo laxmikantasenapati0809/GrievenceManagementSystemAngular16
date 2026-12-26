@@ -1,115 +1,146 @@
-/* Global reset */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif}
+button,input,select,textarea{font:inherit}
+ .cf{--bg:#f3f5fa;--panel:#fff;--ink:#17233d;--muted:#64748b;--line:#dce3ee;--accent:#5145cd;background:var(--bg);color:var(--ink);min-height:100vh}
+.cf.dark{--bg:#101827;--panel:#1d293c;--ink:#edf2ff;--muted:#aebbd0;--line:#38465e;--accent:#8175ff}
+.cf header{display:flex;align-items:center;gap:20px;padding:16px 5%;background:var(--panel);border-bottom:1px solid var(--line)}
+.cf header span{flex:1;color:var(--muted)}
+.brand{font-size:24px;letter-spacing:-1px}
+.cf button{border:0;border-radius:9px;padding:11px 16px;background:var(--accent);color:white;cursor:pointer;transition:transform .18s,filter .18s}
+.cf button:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.cf button:disabled{opacity:.5;cursor:wait}
+.cf .secondary{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.cf :focus-visible{outline:3px solid #8b85ff;outline-offset:3px}
+.welcome{max-width:1120px;margin:auto;min-height:75vh;display:grid;grid-template-columns:1.2fr 1fr;gap:64px;align-items:center;padding:40px 24px}
+.intro h1{font-size:clamp(38px,5vw,70px);line-height:1.05;letter-spacing:-.055em;margin:20px 0}
+.cf p{color:var(--muted);line-height:1.6}
+.cf small{color:var(--muted);font-weight:600;letter-spacing:.08em}
+.steps{margin-top:36px;color:var(--accent);font-weight:700}
+.panel,.cf .metrics button{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 8px 28px #14213d08;animation:appear .35s ease both}
+.panel{margin-bottom:20px}
+.auth{padding:36px}
+.cf h2{margin:0 0 12px;font-size:21px}
+.cf label{display:grid;gap:7px;font-size:13px;font-weight:600;margin:14px 0}
+.cf input,.cf textarea,.cf select{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);padding:12px;min-width:0}
+.cf textarea{min-height:100px;resize:vertical}
+.auth button{width:100%;margin-top:10px}
+.workspace{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:calc(100vh - 75px)}
+.workspace aside{background:#172744;color:white;padding:28px 16px;display:flex;flex-direction:column;gap:10px}
+.workspace aside button{background:transparent;text-align:left;color:#c8d4ed}
+.workspace aside button.active{background:#ffffff22;color:white}
+.content{padding:32px;max-width:1400px;width:100%;margin:0 auto;align-self:start}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.heading h1{font-size:34px;margin:8px 0}
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin:20px 0}
+.metrics strong{display:block;font-size:36px;margin-top:12px;color:var(--accent)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;align-items:end}
+.wide{grid-column:1/-1}
+.filters{display:flex;gap:12px;margin:16px 0}
+.filters select{max-width:180px}
+.tablewrap{overflow:auto}
+.cf table{border-collapse:collapse;width:100%;font-size:14px}
+.cf th,.cf td{text-align:left;padding:14px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.cf th{color:var(--muted);font-size:12px}
+.cf td button{padding:7px;margin:2px}
+.status{display:inline-block;background:#fff0cc;color:#875600;padding:5px 9px;border-radius:20px;font-size:12px}
+.status.resolved{background:#dcfce7;color:#166534}
+.notice{position:fixed;bottom:20px;right:20px;max-width:calc(100% - 40px);background:#166534;color:white;padding:14px 18px;border-radius:12px;box-shadow:0 8px 30px #0003;z-index:10}
+.notice.error{background:#991b1b}
+.notice button{background:transparent;padding:3px 8px}
+@keyframes appear{from{opacity:0;transform:translateY(8px)}
+to{opacity:1;transform:translateY(0)}
+}
+@media(max-width:760px){.welcome{grid-template-columns:1fr;gap:20px}
+.workspace{grid-template-columns:1fr}
+.workspace aside{flex-direction:row;overflow:auto;padding:10px}
+.workspace aside small{display:none}
+.content{padding:16px}
+.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.metrics button:first-child{grid-column:1/-1}
+.cf .metrics button{padding:12px}
+.metrics strong{font-size:26px}
+.fields{grid-template-columns:1fr}
+.cf header span{display:none}
+.cf header{justify-content:space-between}
+.panel{padding:16px}
+}
+@media(prefers-reduced-motion:reduce){.cf *{animation:none!important;transition:none!important}
 }
 
-/* Header Styling */
-.header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  background: linear-gradient(90deg, #2d8d35, #619fd9); /* Gradient from dark blue to a lighter shade */
-  color: white;
-  display: flex;
-  justify-content: center;  /* Center content horizontally */
-  align-items: center;      /* Center content vertically */
-  padding: 20px;
-  font-family: 'Arial', sans-serif;
-  z-index: 1000;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+
+.cf .metrics button {
+  color: var(--ink);
+  text-align: left;
+  padding: 16px;
+  font-weight: 600;
+}
+.cf .metrics button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.cf .metrics small {display: block; letter-spacing: normal;}
+.cf .metrics strong {font-size: 30px; margin-top: 6px;}
+.status[data-status="In progress"] {background: #dbeafe; color: #1e40af;}
+.status[data-status="Closed"] {background: #e2e8f0; color: #334155;}
+.cf .tablewrap td:first-child, .status {white-space: nowrap;}
+.cf section[aria-label="Grievance details"] p {overflow-wrap: anywhere;}
+@media (min-width: 761px) and (max-width: 1050px) {
+  .metrics {grid-template-columns: repeat(3, minmax(0, 1fr));}
+}
+@media (max-width: 760px) {
+  .workspace {grid-template-columns: minmax(0, 1fr);}
+  .filters, .heading {flex-wrap: wrap;}
+  .filters select {max-width: none;}
+  .cf .metrics button {padding: 12px;}
+  .cf .metrics strong {font-size: 24px;}
+  .auth {padding: 20px;}
 }
 
-.header .logo {
-  font-size: 2.5em; /* Increase font size */
-  font-weight: bold;
-  text-align: center;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; /* More modern font */
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3); /* Add subtle text shadow for better readability */
-}
+.cf {--bg:#f3f6fb;--accent:#3949bc;--ink:#172948;--muted:#50627d}
+.cf.dark {--bg:#0e192d;--accent:#a9b5ff;--ink:#ebefff;--muted:#b4c2d9}
+.cf.dark button:not(.secondary):not(.metrics button):not(aside button):not(.notice button){background:#4352c6}
+.brand,.private,.officerRow,.cf .metrics small {display:flex;align-items:center;gap:10px}
+.brand {font-size:23px}
+.cf .glyph {display:inline-block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;flex-shrink:0}
+button>.glyph {margin-right:7px}
+.cf .metrics .glyph {color:var(--accent)}
+.cf header {padding:13px 3%;gap:16px}
+.workspace aside {background:linear-gradient(165deg,#14294c,#101e37);padding:28px 12px}
+.workspace aside small {color:#a7bad8;padding:0 12px 8px}
+.workspace aside button {padding:13px 11px;white-space:nowrap;transition:background .2s,transform .2s}
+.workspace aside button:hover {background:#ffffff10;transform:translateX(2px)}
+.workspace aside button.active {background:#304977;color:white;box-shadow:inset 3px 0 #79efd0}
+.workspace aside button.active .glyph {color:#79efd0}
+.content,.welcome,.auth {animation:enterPage .34s cubic-bezier(.2,.7,.25,1) both}
+@keyframes enterPage {from {opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+.cf .metrics button {transition:box-shadow .2s,transform .2s;background:var(--panel)}
+.cf .metrics button[aria-pressed=true]{background:color-mix(in srgb,var(--panel) 94%,var(--accent))}
+.cf .metrics button:hover {transform:translateY(-3px);border-color:var(--accent)}
+.cf .metrics button:nth-child(2) .glyph {color:#b47412}
+.cf .metrics button:nth-child(4) .glyph {color:#129477}
+.cf .metrics button:nth-child(3){animation-delay:.05s}
+.cf .metrics button:nth-child(4){animation-delay:.08s}
+.cf .metrics button:nth-child(5){animation-delay:.11s}
+.cf .private {padding:8px 12px;background:#d8f6ef;color:#155f55;border-radius:24px;letter-spacing:0}
+.cf .auditSearch {margin:4px 0 18px}
+.officerRow {padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.officerRow p {margin:0 0 0 auto}
+.cf tbody tr {transition:background .15s}
+.cf tbody tr:hover {background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
+.cf td button {white-space:nowrap;padding:8px}
+.cf td .glyph {width:15px;height:15px;vertical-align:-3px}
+.cf .heading p {margin:5px 0 12px}
+.cf form button {margin:4px 5px 4px 0}
+.cf .notice {animation:appear .2s ease both}
+@media(max-width:760px){.workspace aside{padding:10px;align-items:center;gap:6px}.workspace aside button.active{box-shadow:inset 0 -3px #79efd0}.brand{font-size:20px}.brand svg{width:30px}.cf header button{padding:9px}.cf .metrics small{gap:5px}.cf .content{min-width:0}}
+@media(prefers-reduced-motion:reduce){.cf *{animation:none!important;transition:none!important;transform:none!important}}
 
-/* Footer Styling */
-.footer {
-  background: linear-gradient(90deg, #f1f1f1, #dfe6e9); /* Gradient from light grey to a slightly darker grey */
-  color: #333;
-  padding: 20px;
-  text-align: center;
-  font-family: Arial, sans-serif;
-  font-size: 0.9em;
-  margin-top: 30px;
-  border-top: 1px solid #ddd;
-  position: relative;
-  bottom: 0;
-  width: 100%;
-}
+.cf .workspace aside button:disabled{opacity:1;cursor:progress}
+.cf .workspace aside button:focus-visible{outline-color:#79efd0}
 
-.footer .footer-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 15px;
-}
-
-.footer .footer-links {
-  display: flex;
-  gap: 15px;
-  flex-wrap: wrap;
-}
-
-.footer .footer-links a {
-  color: #007bff;
-  text-decoration: none;
-  transition: color 0.3s ease;
-}
-
-.footer .footer-links a:hover {
-  color: #0056b3;
-}
-
-.footer .social-icons {
-  display: flex;
-  gap: 10px;
-}
-
-.footer .social-icons a {
-  color: #007bff;
-  font-size: 1.2em;
-  transition: color 0.3s ease;
-}
-
-.footer .social-icons a:hover {
-  color: #0056b3;
-}
-
-/* Add padding-top to offset fixed header */
-body {
-  padding-top: 80px; /* Adjust padding to ensure header doesn't overlap content */
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-  .header {
-    padding: 15px;
-  }
-
-  .header .logo {
-    font-size: 1.8em; /* Adjust font size for smaller screens */
-  }
-
-  .header nav {
-    display: none;
-  }
-
-  .header .menu-toggle {
-    display: inline-block;
-    cursor: pointer;
-  }
-
-  .footer .footer-content {
-    flex-direction: column;
-  }
-}
+.cf .subline{display:block;margin-top:6px;letter-spacing:0;font-size:13px}
+.cf .overdue{color:#a42a19;background:#ffebe2;border-radius:6px;padding:4px 7px;font-weight:650}
+.cf .routebox{border-left:4px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel));padding:18px;margin:16px 0 24px;border-radius:10px}
+.cf .routebox select{max-width:260px;margin:6px 12px 6px 0}
+.cf .officerRow{flex-wrap:wrap}
+.cf progress{display:block;width:86px;height:9px;accent-color:var(--accent)}

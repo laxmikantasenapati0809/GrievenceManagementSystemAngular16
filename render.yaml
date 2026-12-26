@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: civicflow-gms
+    runtime: docker
+    plan: free
+    branch: enhancement/gms-2.0
+    envVars:
+      - key: JDBC_DATABASE_URL
+        sync: false
+      - key: DB_USER
+        fromDatabase:
+          name: civicflow-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: civicflow-db
+          property: password
+      - key: GMS_ADMIN_PASSWORD
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+databases:
+  - name: civicflow-db
+    plan: free
+    databaseName: civicflow
+    user: civicflow

@@ -2,6 +2,7 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { switchMap } from 'rxjs';
 import { Observable } from 'rxjs';
 import { Complaint } from '../models/complaint.model';
 
@@ -9,7 +10,7 @@ import { Complaint } from '../models/complaint.model';
   providedIn: 'root'
 })
 export class ComplaintService {
-  private apiUrl = 'http://localhost:9090/api/complaints';
+  private apiUrl = '/api/complaints';
   private rolesUrl = '/api/roles'; // URL for roles (define it)
 
   constructor(private http: HttpClient) {}
@@ -24,17 +25,17 @@ export class ComplaintService {
   createComplaint(complaint: Complaint, userId: number): Observable<Complaint> {
     const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
     const params = new HttpParams().set('userId', userId.toString());
-    return this.http.post<Complaint>(this.apiUrl, complaint, { headers, params });
+    return this.http.get('/api/auth/csrf').pipe(switchMap(()=>this.http.post<Complaint>(this.apiUrl, complaint, { headers, params })));
   }
 
   // Update a complaint
   updateComplaint(id: number, complaint: Complaint, userId: number): Observable<Complaint> {
-    return this.http.put<Complaint>(`${this.apiUrl}/${id}?userId=${userId}`, complaint);
+    return this.http.get('/api/auth/csrf').pipe(switchMap(()=>this.http.put<Complaint>(`${this.apiUrl}/${id}?userId=${userId}`, complaint)));
   }
 
   // Delete a complaint
   deleteComplaint(id: number, userId: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}?userId=${userId}`);
+    return this.http.get('/api/auth/csrf').pipe(switchMap(()=>this.http.delete<void>(`${this.apiUrl}/${id}?userId=${userId}`)));
   }
 
   // Fetch total number of complaints
