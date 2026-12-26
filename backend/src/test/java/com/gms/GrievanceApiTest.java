@@ -171,4 +171,50 @@ class GrievanceApiTest {
             .doesNotContain("Team dispatched", PASSWORD);
         assertThat(db.queryForObject("SELECT COUNT(*) FROM officer_log WHERE ticket_id=? AND officer=?",Integer.class,id,b)).isZero();
     }
+
+    @Autowired CaseRouting routing;
+
+    @Test
+    void onlyTheAssignedOfficerCanActAndEscalationIsIdempotent() {
+        Client admin = new Client(), owner = new Client(), primary = new Client(), senior = new Client();
+        admin.login("admin","AdminForTests123");
+        String dep="works-"+suffix, first="first-"+suffix, lead="lead-"+suffix, other="other-"+suffix;
+        for(String name:new String[]{first,lead,other})
+            admin.post("/management/add",Map.of("username",name,"password",PASSWORD,
+                "roleType",name.equals(other)?"another":dep)).then().statusCode(200);
+        admin.post("/admin/senior",Map.of("username",lead,"senior","true")).then().statusCode(200);
+        String user="resident-"+suffix;
+        owner.post("/auth/register",registration(user)).then().statusCode(200);
+        long uid=owner.login(user,PASSWORD);
+        primary.login(first,PASSWORD);
+        senior.login(lead,PASSWORD);
+        long id=submit(owner,uid,dep);
+        String claim="/admin/assign/"+id, path="/complaints/"+id;
+        var input=Map.of("status","Resolved","message","Done");
+        assertThat(db.queryForObject("SELECT assignee FROM complaints WHERE id=?",String.class,id)).isEqualTo(first);
+        senior.post(path+"/transition",input).then().statusCode(403);
+        primary.post(claim,Map.of("username",lead)).then().statusCode(403);
+        admin.post(claim,Map.of("username",other)).then().statusCode(400);
+        admin.post(claim,Map.of("username",lead)).then().statusCode(200).body("assignee",equalTo(lead));
+        primary.post(path+"/activity",Map.of("message","Hello")).then().statusCode(403);
+        admin.post(claim,Map.of("username",first)).then().statusCode(200);
+        var due=db.queryForObject("SELECT due_at FROM complaints WHERE id=?",java.sql.Timestamp.class,id).toInstant();
+        routing.check(due.minusMillis(1));
+        assertThat(level(id)).isZero();
+        routing.check(due);
+        routing.check(due);
+        assertThat(level(id)).isEqualTo(1);
+        assertThat(db.queryForObject("SELECT assignee FROM complaints WHERE id=?",String.class,id)).isEqualTo(lead);
+        routing.check(due.plusSeconds(86400));
+        assertThat(level(id)).isEqualTo(2);
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM grievance_activity WHERE complaint_id=? AND actor='CivicFlow'",Integer.class,id)).isEqualTo(2);
+        senior.post(path+"/transition",input).then().statusCode(200).body("resolvedBy",equalTo(lead));
+        admin.post(claim,Map.of("username",first)).then().statusCode(403);
+        owner.post(path+"/transition",Map.of("status","Pending","message","Recheck"))
+            .then().statusCode(200).body("escalation",equalTo(0)).body("assignee",equalTo(first));
+    }
+
+    private int level(long id) {
+        return db.queryForObject("SELECT escalation FROM complaints WHERE id=?",Integer.class,id);
+    }
 }
