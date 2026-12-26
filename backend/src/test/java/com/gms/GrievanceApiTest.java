@@ -16,9 +16,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "spring.datasource.url=jdbc:h2:mem:civicflow_api;DB_CLOSE_DELAY=-1",
     "server.servlet.session.cookie.secure=false",
     "GMS_ADMIN_PASSWORD=AdminForTests123"
 })
@@ -27,6 +28,22 @@ class GrievanceApiTest {
     private final String suffix = UUID.randomUUID().toString();
     @LocalServerPort int port;
     @Autowired JdbcTemplate db;
+
+    @DynamicPropertySource
+    static void isolatedDatabase(DynamicPropertyRegistry registry) {
+        // Never pick up a developer's hosted database URL or credentials for this test.
+        Integer postgresPort = Integer.getInteger("civicflow.postgres.port");
+        if (postgresPort == null) {
+            registry.add("spring.datasource.url", () -> "jdbc:h2:mem:civicflow_api;DB_CLOSE_DELAY=-1");
+            registry.add("spring.datasource.username", () -> "sa");
+            registry.add("spring.datasource.password", () -> "");
+        } else {
+            registry.add("spring.datasource.url", () ->
+                "jdbc:postgresql://127.0.0.1:" + postgresPort + "/civicflow_test");
+            registry.add("spring.datasource.username", () -> "civicflow_test");
+            registry.add("spring.datasource.password", () -> "local_test_only");
+        }
+    }
 
     // Each actor keeps a separate cookie jar. All writes pass through the real HTTP filters.
     private class Client {
