@@ -19,7 +19,7 @@ class CivicflowWorkflowTest {
  api.add(new Api.Login(officer,"TestPassword123",area),admin);
  var citizen=new MockHttpServletRequest();
  long uid=((Number)api.portal(new Api.Login(user,"TestPassword123",null),citizen).get("id")).longValue();
- var ticket=api.create(new Api.Complaint(0,"Road issue",area,"Roads","1234567890",null,uid),uid,citizen);
+ var ticket=api.create(new Api.Complaint(0,"Road issue","Roads",area,"1234567890",null,uid),uid,citizen);
  var staff=new MockHttpServletRequest();
  api.portal(new Api.Login(officer,"TestPassword123",null),staff);
  assertThrows(ResponseStatusException.class,()->api.transition(ticket.id(),Map.of("status","Resolved","message","Not allowed"),citizen));

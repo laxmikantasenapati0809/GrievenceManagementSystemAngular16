@@ -95,3 +95,42 @@ to{opacity:1;transform:translateY(0)}
   .cf .metrics strong {font-size: 24px;}
   .auth {padding: 20px;}
 }
+
+.cf {--bg:#f3f6fb;--accent:#3949bc;--ink:#172948;--muted:#50627d}
+.cf.dark {--bg:#0e192d;--accent:#a9b5ff;--ink:#ebefff;--muted:#b4c2d9}
+.cf.dark button:not(.secondary):not(.metrics button):not(aside button):not(.notice button){background:#4352c6}
+.brand,.private,.officerRow,.cf .metrics small {display:flex;align-items:center;gap:10px}
+.brand {font-size:23px}
+.cf .glyph {display:inline-block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;flex-shrink:0}
+button>.glyph {margin-right:7px}
+.cf .metrics .glyph {color:var(--accent)}
+.cf header {padding:13px 3%;gap:16px}
+.workspace aside {background:linear-gradient(165deg,#14294c,#101e37);padding:28px 12px}
+.workspace aside small {color:#a7bad8;padding:0 12px 8px}
+.workspace aside button {padding:13px 11px;white-space:nowrap;transition:background .2s,transform .2s}
+.workspace aside button:hover {background:#ffffff10;transform:translateX(2px)}
+.workspace aside button.active {background:#304977;color:white;box-shadow:inset 3px 0 #79efd0}
+.workspace aside button.active .glyph {color:#79efd0}
+.content,.welcome,.auth {animation:enterPage .34s cubic-bezier(.2,.7,.25,1) both}
+@keyframes enterPage {from {opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+.cf .metrics button {transition:box-shadow .2s,transform .2s;background:var(--panel)}
+.cf .metrics button[aria-pressed=true]{background:color-mix(in srgb,var(--panel) 94%,var(--accent))}
+.cf .metrics button:hover {transform:translateY(-3px);border-color:var(--accent)}
+.cf .metrics button:nth-child(2) .glyph {color:#b47412}
+.cf .metrics button:nth-child(4) .glyph {color:#129477}
+.cf .metrics button:nth-child(3){animation-delay:.05s}
+.cf .metrics button:nth-child(4){animation-delay:.08s}
+.cf .metrics button:nth-child(5){animation-delay:.11s}
+.cf .private {padding:8px 12px;background:#d8f6ef;color:#155f55;border-radius:24px;letter-spacing:0}
+.cf .auditSearch {margin:4px 0 18px}
+.officerRow {padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.officerRow p {margin:0 0 0 auto}
+.cf tbody tr {transition:background .15s}
+.cf tbody tr:hover {background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
+.cf td button {white-space:nowrap;padding:8px}
+.cf td .glyph {width:15px;height:15px;vertical-align:-3px}
+.cf .heading p {margin:5px 0 12px}
+.cf form button {margin:4px 5px 4px 0}
+.cf .notice {animation:appear .2s ease both}
+@media(max-width:760px){.workspace aside{padding:10px;align-items:center;gap:6px}.workspace aside button.active{box-shadow:inset 0 -3px #79efd0}.brand{font-size:20px}.brand svg{width:30px}.cf header button{padding:9px}.cf .metrics small{gap:5px}.cf .content{min-width:0}}
+@media(prefers-reduced-motion:reduce){.cf *{animation:none!important;transition:none!important;transform:none!important}}

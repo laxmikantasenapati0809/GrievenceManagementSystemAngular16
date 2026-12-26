@@ -1,8 +1,8 @@
 <div class="cf" [class.dark]="dark">
   <header>
-    <strong class="brand">◈ CivicFlow</strong>
+    <strong class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#3949bc"/><path d="M30 11H15a7 7 0 0 0-7 7v4a7 7 0 0 0 7 7h4l5 4v-4" stroke="white" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="m16 19 5 5 11-11" fill="none" stroke="#79efd0" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>CivicFlow</strong>
     <span>Grievance management</span>
-    <button class="secondary" (click)="dark=!dark">{{dark?'Light':'Dark'}} mode</button>
+    <button class="secondary" (click)="dark=!dark"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['moon']"/></svg>{{dark?'Light':'Dark'}} mode</button>
   </header>
   <main *ngIf="!profile" class="welcome">
     <section class="intro">
@@ -33,33 +33,36 @@
   <div *ngIf="profile as p" class="workspace">
     <aside>
       <small>WORKSPACE</small>
-      <button *ngFor="let item of pages" [class.active]="page===item" (click)="page=item">{{item}}</button>
-      <button (click)="logout()">Sign out</button>
+      <button *ngFor="let item of pages" [class.active]="page===item" [attr.aria-current]="page===item ? 'page' : null" (click)="navigate(item)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons[item]"/></svg>{{item}}</button>
+      <button (click)="logout()"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['exit']"/></svg>Sign out</button>
     </aside>
-    <main class="content">
+    <main class="content" *ngFor="let activePage of [page]">
       <div class="heading">
         <div>
-          <small>{{p.role}} / WORKSPACE</small>
+          <small>{{p.role==='MANAGER' ? p.roleType + ' · Officer' : p.role==='USER' ? 'Citizen' : 'Administrator'}}</small>
           <h1>{{page}}</h1>
-          <p>Welcome, {{p.username}}</p>
+          <p>{{p.username}} · {{p.role==='MANAGER'?'Department queue':p.role==='ADMIN'?'All departments':'My cases'}}</p>
         </div>
-        <button class="secondary" [disabled]="busy" (click)="refresh()">Refresh</button>
+        <button class="secondary" [disabled]="busy" (click)="refresh()"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['refresh']"/></svg>Refresh</button>
       </div>
       <ng-container *ngIf="page==='Overview'||page==='Grievances'">
         <div class="metrics" role="group" aria-label="Filter grievances by status">
           <button type="button" *ngFor="let m of metrics; trackBy: trackMetric" [attr.data-filter]="m.filter" [attr.aria-pressed]="filter===m.filter" (click)="filter=m.filter">
-            <small>{{m.label}}</small>
+            <small><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons[m.filter]"/></svg>{{m.label}}</small>
             <strong>{{m.value}}</strong>
           </button>
         </div>
         <section class="panel" *ngIf="p.role==='USER'">
           <h2>{{editing?'Edit grievance':'Submit a grievance'}}</h2>
           <form (ngSubmit)="submitTicket()" class="fields">
-            <label>Service area
-              <input name="area" [(ngModel)]="draft.managementType" required maxlength="100">
+            <label>Issue type
+              <input placeholder="e.g. Pothole" name="area" [(ngModel)]="draft.managementType" required maxlength="100">
             </label>
             <label>Department
-              <input name="dept" [(ngModel)]="draft.departmentType" required maxlength="100">
+              <select name="dept" [(ngModel)]="draft.departmentType" required>
+                <option disabled value="">Select department</option>
+                <option *ngFor="let dep of departments" [value]="dep">{{dep}}</option>
+              </select>
             </label>
             <label>Phone
               <input name="phone" [(ngModel)]="draft.phoneNumber" required maxlength="30">
@@ -74,7 +77,7 @@
         <section class="panel">
           <div class="heading">
             <h2>Grievances</h2>
-            <button class="secondary" (click)="exportCsv()">Export CSV</button>
+            <button class="secondary" (click)="exportCsv()"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['download']"/></svg>Export CSV</button>
           </div>
           <div class="filters">
             <input aria-label="Search grievances" placeholder="Search grievances…" [(ngModel)]="search">
@@ -102,10 +105,10 @@
                     <span class="status" [attr.data-status]="t.status" [class.resolved]="t.status==='Resolved'">{{t.status}}</span>
                   </td>
                   <td>
-                    <button class="secondary" [disabled]="busy" (click)="openActivity(t)">Details</button>
+                    <button class="secondary" [disabled]="busy" (click)="openActivity(t)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['details']"/></svg>Details</button>
                     <ng-container *ngIf="p.role==='USER'&&t.status==='Pending'">
-                      <button class="secondary" [disabled]="busy" (click)="edit(t)">Edit</button>
-                      <button class="secondary" [disabled]="busy" (click)="remove(t)">Delete</button>
+                      <button class="secondary" [disabled]="busy" (click)="edit(t)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['edit']"/></svg>Edit</button>
+                      <button class="secondary" [disabled]="busy" (click)="remove(t)"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['delete']"/></svg>Delete</button>
                     </ng-container>
                   </td>
                 </tr>
@@ -130,26 +133,27 @@
             <label>Update or comment
               <textarea name="activityNote" [(ngModel)]="activityNote" required maxlength="3900"></textarea>
             </label>
-            <button [disabled]="busy||!activityNote.trim()">Add comment</button>
+            <button [disabled]="busy||!activityNote.trim()"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['Grievances']"/></svg>Add comment</button>
             <button type="button" *ngFor="let status of transitions(t)" [disabled]="busy||!activityNote.trim()" (click)="postActivity(status)">{{status==='Pending'?'Reopen':status==='Closed'?'Accept and close':status}}</button>
           </form>
         </section>
       </ng-container>
       <section class="panel" *ngIf="page==='Officers'">
-        <h2>Create management officer</h2>
+        <h2>Add an officer</h2>
         <form class="fields" (ngSubmit)="addOfficer()">
           <label>Username
             <input name="officer" [(ngModel)]="officer.username" required>
           </label>
-          <label>Service area
-            <input name="roleType" [(ngModel)]="officer.roleType" required>
+          <label>Department
+            <input name="roleType" list="departmentList" placeholder="Select or add a department" [(ngModel)]="officer.roleType" maxlength="100" required>
+            <datalist id="departmentList"><option *ngFor="let dep of departments" [value]="dep"></option></datalist>
           </label>
           <label>Password
             <input name="officerPassword" type="password" [(ngModel)]="officer.password" required minlength="8">
           </label>
-          <button [disabled]="busy">Create officer</button>
+          <button [disabled]="busy"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['plus']"/></svg>Create officer</button>
         </form>
-        <p>Officers receive grievances whose service area matches their assigned area.</p>
+        <p>Each officer works in one department. Multiple officers can share its queue.</p>
       </section>
       <section class="panel" *ngIf="page==='Feedback'">
         <h2>Citizen feedback</h2>
@@ -162,7 +166,7 @@
           <label>Message
             <textarea name="feedback" [(ngModel)]="message" required maxlength="4000"></textarea>
           </label>
-          <button [disabled]="busy">Send feedback</button>
+          <button [disabled]="busy"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['Feedback']"/></svg>Send feedback</button>
         </form>
         <article *ngFor="let f of feedback">
           <strong>{{f.rating}} / 5</strong>
@@ -192,10 +196,27 @@
       <section class="panel" *ngIf="page==='Officers'">
         <h2>Officer directory</h2>
         <p *ngIf="!officers.length">No officers created yet.</p>
-        <article *ngFor="let o of officers">
+        <article class="officerRow" *ngFor="let o of officers"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['Officers']"/></svg>
           <strong>{{o.username}}</strong>
           <p>{{o.roleType}}</p>
         </article>
+      </section>
+      <section class="panel" *ngIf="p.role==='ADMIN' && page==='Officer log'">
+        <div class="heading"><h2>Officer activity</h2><small class="private"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['Closed']"/></svg> Admin only</small></div>
+        <p>Newest events first. Times are shown in your local time zone.</p>
+        <input class="auditSearch" type="search" [(ngModel)]="auditQuery" aria-label="Search loaded activity" placeholder="Search loaded entries by officer, department, action or case">
+        <div class="tablewrap">
+          <table><thead><tr><th>Time</th><th>Officer</th><th>Department</th><th>Action</th><th>Case</th></tr></thead>
+            <tbody><tr *ngFor="let entry of visibleLogs">
+              <td>{{entry.occurredAt | date:'dd MMM yyyy, HH:mm:ss'}}</td>
+              <td><strong>{{entry.officer}}</strong></td>
+              <td>{{entry.department}}</td><td>{{entry.action}}</td>
+              <td>{{entry.ticketId ? 'GRV-' + entry.ticketId : '—'}}</td>
+            </tr></tbody>
+          </table>
+        </div>
+        <p *ngIf="!visibleLogs.length">No matching activity in the loaded entries.</p>
+        <button class="secondary" *ngIf="moreLogs" (click)="loadOlder()" [disabled]="busy">Load older events</button>
       </section>
       <section class="panel" *ngIf="page==='Settings'">
         <h2>Change password</h2>
@@ -206,7 +227,7 @@
           <label>New password
             <input name="next" type="password" [(ngModel)]="next" required minlength="8">
           </label>
-          <button [disabled]="busy">Update password</button>
+          <button [disabled]="busy"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons['Closed']"/></svg>Update password</button>
         </form>
       </section>
     </main>

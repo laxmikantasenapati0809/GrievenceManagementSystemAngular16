@@ -3,6 +3,15 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PortalError, request } from './portal-api';
 
+interface LogEntry {
+  id: number;
+  officer: string;
+  department: string;
+  action: string;
+  ticketId: number | null;
+  occurredAt: string;
+}
+
 interface Profile {
   id: number;
   username: string;
@@ -71,8 +80,63 @@ export class CivicflowComponent implements OnInit {
   current = '';
   next = '';
 
+  readonly icons: Record<string,string> = {
+  "Overview": "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  "Grievances": "M4 4h16v13H9l-5 4z M8 9h8 M8 13h5",
+  "Updates": "M3 12h4l3-8 4 16 3-8h4",
+  "Analytics": "M4 3v18h17 M9 16v-5 M14 16V5 M19 16V9",
+  "Officers": "M15 21v-3a6 6 0 0 0-12 0v3 M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M17 5a3 3 0 0 1 0 6 M18 14q4 1 3 7",
+  "Feedback": "M12 2l3 7 7 .5-5.5 5 1.5 7-6-4-6 4 1.5-7-5.5-5L9 9z",
+  "Settings": "M3 7h5m5 0h8M3 17h10m5 0h3M8 4h5v6H8zM13 14h5v6h-5z",
+  "Officer log": "M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h3",
+  "exit": "M10 3H4v18h6 M10 12h11m-4-4 4 4-4 4",
+  "refresh": "M20 10a8 8 0 1 0-1 7 M20 4v6h-6",
+  "download": "M12 3v12m-5-5 5 5 5-5 M4 16v5h16v-5",
+  "moon": "M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12z",
+  "edit": "M4 20l5-1L21 7l-4-4L5 15z M14 6l4 4",
+  "delete": "M4 6h16M7 6l1 15h8l1-15M10 3h4 M11 10v7m3-7v7",
+  "details": "M2 12q10-15 20 0-10 15-20 0M15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0",
+  "plus": "M12 4v16M4 12h16",
+  "Pending": "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2",
+  "In progress": "M12 3a9 9 0 1 1-9 9M12 3v9H3",
+  "Resolved": "M4 12l5 5L20 6",
+  "Closed": "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3",
+  "All": "M4 4h16v13H9l-5 4z M8 9h8 M8 13h5"
+};
+  departments: string[] = [];
+  audit: LogEntry[] = [];
+  auditQuery = '';
+  moreLogs = false;
+
+  get visibleLogs() {
+    const q = this.auditQuery.trim().toLowerCase();
+    return this.audit.filter(e =>
+      [e.officer, e.department, e.action, e.ticketId ? 'GRV-' + e.ticketId : '']
+        .join(' ').toLowerCase().includes(q));
+  }
+
+  private async readLog(before?: number) {
+    if (this.profile?.role !== 'ADMIN') return;
+    const rows = await request<LogEntry[]>('/admin/officer-log' + (before ? '?before=' + before : ''));
+    this.audit = before ? this.audit.concat(rows) : rows;
+    this.moreLogs = rows.length === 100;
+  }
+
+  loadOlder() {
+    return this.run(() => this.readLog(this.audit[this.audit.length - 1]?.id));
+  }
+
+  async navigate(page: string) {
+    if (this.busy || this.page === page || !this.pages.includes(page)) return;
+    this.page = page;
+    await this.run(async () => {
+      if (page === 'Officer log') await this.readLog();
+      if (this.profile?.role === 'MANAGER') await request('/management/events','POST',{event:page});
+    });
+  }
+
   get pages() {
-    const extra = this.profile?.role === 'ADMIN' ? ['Officers', 'Feedback']
+    const extra = this.profile?.role === 'ADMIN' ? ['Officers', 'Officer log', 'Feedback']
       : this.profile?.role === 'USER' ? ['Feedback'] : [];
     return ['Overview', 'Grievances', 'Updates', 'Analytics', ...extra, 'Settings'];
   }
@@ -191,7 +255,9 @@ export class CivicflowComponent implements OnInit {
       }
     }
     this.updates = await request('/portal/updates');
+    if (profile.role !== 'MANAGER') this.departments = await request<string[]>('/portal/departments');
     if (profile.role === 'ADMIN') {
+      if (this.page === 'Officer log') await this.readLog();
       this.feedback = await request('/feedback');
       this.officers = await request('/portal/officers');
     }
@@ -203,6 +269,10 @@ export class CivicflowComponent implements OnInit {
     this.feedback = [];
     this.updates = [];
     this.officers = [];
+    this.departments = [];
+    this.audit = [];
+    this.moreLogs = false;
+    this.auditQuery = '';
     this.officer = { username: '', password: '', roleType: '' };
     this.username = this.password = this.fullName = this.email = '';
     this.current = this.next = this.message = this.search = '';
@@ -311,7 +381,11 @@ export class CivicflowComponent implements OnInit {
     });
   }
 
-  exportCsv() {
+  async exportCsv() {
+    if (this.profile?.role === 'MANAGER') {
+      try { await request('/management/events','POST',{ event:'CSV export' }); }
+      catch { this.error = 'Export could not be recorded. Please retry.'; return; }
+    }
     const escape = (v: unknown) => '"' + String(v).replace(/^[=+@\-\t\r\n]/, "'$&").replace(/"/g, '""') + '"';
     const csv = ['ID,Description,Department,Status',
       ...this.filtered.map(t => [t.id, t.description, t.departmentType, t.status].map(escape).join(','))

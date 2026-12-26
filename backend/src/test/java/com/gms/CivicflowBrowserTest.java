@@ -98,7 +98,7 @@ class CivicflowBrowserTest {
         wait.until(visibilityOfElementLocated(By.cssSelector("[role=status]")));
         signIn();
         fill("area", "Roads");
-        fill("dept", "Public works");
+        new Select(browser.findElement(By.name("dept"))).selectByVisibleText("Roads");
         fill("phone", "0000000000");
         fill("desc", "Streetlight needs repair");
         click("Submit grievance");

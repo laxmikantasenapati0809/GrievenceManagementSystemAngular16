@@ -1,6 +1,6 @@
 # CivicFlow · Grievance management
 
-CivicFlow gives residents a tracking number for a service issue and lets them decide whether the reported fix actually solved it. Officers work from a queue for their service area. Administrators manage officers, view grievances across departments and review feedback.
+CivicFlow gives residents a tracking number for a service issue and lets them decide whether the reported fix actually solved it. Officers work from a queue for their department. Administrators manage officers, view grievances across departments and review feedback.
 
 [Manual test plan](docs/qa.md) · [Browser tests](backend/src/test/java/com/gms/CivicflowBrowserTest.java) · [API and SQL checks](backend/src/test/java/com/gms/GrievanceApiTest.java) · [GitHub Actions](https://github.com/laxmikantasenapati0809/GrievenceManagementSystemAngular16/actions?query=workflow%3A%22CivicFlow+verification%22)
 
@@ -21,7 +21,7 @@ stateDiagram-v2
 ```
 
 - **Citizen** — Submit, edit or delete pending grievances. Add comments, reopen or close a resolved case and leave feedback.
-- **Officer** — View grievances for an assigned service area, record progress and explain the resolution.
+- **Officer** — View grievances for an assigned department, record progress and explain the resolution.
 - **Administrator** — Create officers, review all grievances and inspect activity and feedback.
 
 Search by tracking ID, description or department. The dashboard counts follow the search. Selecting a status filters the visible rows and CSV export.
@@ -45,9 +45,15 @@ npm ci
 npm start
 ```
 
-**3. Open [localhost:4200](http://localhost:4200).** Sign in as `admin`, create an officer for `Roads` and sign out. Register a citizen and submit a case with the exact same service area. Sign in as the officer to resolve it. Return as the citizen to accept or reopen it.
+**3. Open [localhost:4200](http://localhost:4200).** Sign in as `admin`, create an officer for `Roads` and sign out. Register a citizen and submit a case with the exact same department. Sign in as the officer to resolve it. Return as the citizen to accept or reopen it.
 
 The Angular dev server proxies `/api` to port 9090. Local H2 data persists under `backend/data`. The [runtime configuration](backend/src/main/resources/application.properties) also supports PostgreSQL through `JDBC_DATABASE_URL`, `DB_USER` and `DB_PASSWORD`. Keep credentials outside the repository.
+
+## Departments and the officer log
+
+An admin can add several officers to one department, or type a new department name under Officers. Citizens select a department separately from the issue type. Existing accounts use their role_type as their department. Review old department names before rollout because the queue now matches department_type, independent of management_type.
+
+Only an administrator can read the Officer log. It stores sign-ins, explicit sign-outs, password changes, queue and update reads, detail reads, comments and state changes separately from the public case history. Page visits and CSV exports are marked UI and reported by the client. Background refreshes can also create read entries. The log omits password values, comment text, typing, local filter changes and failed attempts. It retains records after a case is deleted. Load earlier pages in batches of 100. Search covers loaded entries.
 
 ## Run the tests
 
@@ -78,4 +84,4 @@ The [verification workflow](.github/workflows/civicflow-ci.yml) builds the front
 - [Spring controller](backend/src/main/java/com/gms/Api.java) handles sessions, role checks and grievance transitions. [Schema](backend/src/main/resources/schema.sql) defines the tables.
 - [QA plan](docs/qa.md) maps manual scenarios to automated coverage and explains what remains to be tested.
 
-This is a demonstration project. Service areas use exact text matching. The automated suite covers H2, PostgreSQL 16 and Chrome. Validate production database behaviour, operational controls and deployment settings before handling real citizen data.
+This is a demonstration project. Department names use exact matching. The automated suite covers H2, PostgreSQL 16 and Chrome. Validate production database behaviour, operational controls and deployment settings before handling real citizen data.

@@ -77,8 +77,8 @@ class GrievanceApiTest {
 
     private long submit(Client citizen, long userId, String area) {
         Response result = citizen.post("/complaints?userId=" + userId, Map.of(
-            "description", "Streetlight out", "managementType", area,
-            "departmentType", "Public works", "phoneNumber", "0000000000"));
+            "description", "Streetlight out", "managementType", "Repair",
+            "departmentType", area, "phoneNumber", "0000000000"));
         result.then().statusCode(200).body("status", equalTo("Pending"));
         return result.jsonPath().getLong("id");
     }
@@ -134,5 +134,41 @@ class GrievanceApiTest {
         assertThat(db.queryForList(
             "SELECT actor FROM grievance_activity WHERE complaint_id = ? ORDER BY id", String.class, ticket))
             .containsExactly(name, officerName, officerName, name, officerName, name);
+    }
+
+    @Test
+    void departmentsAreIsolatedAndOnlyAdminsReadTheOfficerLog() {
+        Client admin = new Client(), owner = new Client(), roads = new Client(), water = new Client();
+        admin.login("admin", "AdminForTests123");
+        String a = "road-" + suffix, b = "water-" + suffix;
+        for (String area : new String[]{a,b}) {
+            admin.post("/management/add", Map.of("username",area,"password",PASSWORD,"roleType",area))
+                .then().statusCode(200);
+        }
+        roads.login(a,PASSWORD);
+        water.login(b,PASSWORD);
+        String username = "local-" + suffix;
+        owner.post("/auth/register", registration(username)).then().statusCode(200);
+        long uid = owner.login(username,PASSWORD);
+        long id = submit(owner,uid,a);
+        submit(owner,uid,b);
+        String path = "/complaints/" + id;
+        water.request().queryParam("roleType",a).get("/management/complaints").then()
+            .statusCode(200).body("$",hasSize(1)).body("[0].departmentType",equalTo(b));
+        water.request().get(path + "/activity").then().statusCode(403);
+        water.post(path + "/activity",Map.of("message","Other department")).then().statusCode(403);
+        water.post(path + "/transition",Map.of("status","Resolved","message","Other department"))
+            .then().statusCode(403);
+        roads.post(path + "/activity",Map.of("message","Team dispatched")).then().statusCode(200);
+        roads.post(path + "/transition",Map.of("message","Fixed","status","Resolved")).then().statusCode(200);
+        water.request().get("/portal/updates").then().statusCode(200).body("$",hasSize(1));
+        for (Client client : new Client[]{owner,water,roads})
+            client.request().get("/admin/officer-log").then().statusCode(403);
+        new Client().request().get("/admin/officer-log").then().statusCode(401);
+        var response=admin.request().get("/admin/officer-log");
+        response.then().statusCode(200);
+        assertThat(response.asString()).contains(a, "Comment added", "Pending → Resolved")
+            .doesNotContain("Team dispatched", PASSWORD);
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM officer_log WHERE ticket_id=? AND officer=?",Integer.class,id,b)).isZero();
     }
 }
